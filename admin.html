@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel · Barber Erick</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest-erick.json">
+<link rel="apple-touch-icon" href="img/icono-erick-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis citas">
+<link rel="stylesheet" href="css/estilos.css">
+<style>
+  body{min-height:100vh}
+  .wrap{max-width:900px;margin:0 auto;padding:30px 5vw 80px;position:relative;z-index:1}
+  .login{max-width:380px;margin:12vh auto 0;border:1px solid var(--line);background:var(--bk);padding:34px}
+  .login h1{font-size:46px;margin-bottom:24px}
+  .login input{width:100%;background:var(--g1);border:1px solid var(--line);padding:14px;margin-bottom:10px;outline:none}
+  .login input:focus{border-color:var(--wh)}
+  .login .btn{width:100%;margin-top:6px}
+  .demo{background:#ffd24a;color:#000;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;text-align:center}
+  .ptabs{display:flex;border:1px solid var(--line);margin:22px 0 26px}
+  .ptabs button{flex:1;background:transparent;border:none;padding:14px 6px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);cursor:pointer}
+  .ptabs button.on{background:var(--wh);color:var(--bk);font-weight:800}
+  .panel{display:none}.panel.on{display:block}
+  .nav-dia{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+  .nav-dia h2{font-size:clamp(28px,6vw,44px);text-align:center;flex:1}
+  .nav-dia button{background:transparent;border:1px solid var(--line);width:46px;height:46px;font-size:20px;cursor:pointer}
+  .resumen-dia{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:18px}
+  .resumen-dia div{background:var(--bk);padding:16px;text-align:center}
+  .resumen-dia b{display:block;font-family:"Inter Display","Inter";font-size:28px}
+  .resumen-dia span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
+  .cita{display:grid;grid-template-columns:76px 1fr auto;gap:16px;align-items:center;padding:18px;border:1px solid var(--line);margin-bottom:-1px;background:var(--bk)}
+  .cita .h{font-family:"Inter Display","Inter";font-size:24px;font-weight:900;line-height:1}
+  .cita .h small{display:block;font-size:12px;color:var(--g2);font-weight:500;margin-top:4px}
+  .cita b{font-size:17px}
+  .cita p{color:var(--g2);font-size:14px;margin-top:3px}
+  .cita .nota{color:var(--wh);font-style:italic}
+  .cita .acc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .ico{background:transparent;border:1px solid var(--line);height:38px;min-width:38px;padding:0 10px;cursor:pointer;font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center}
+  .ico:hover{border-color:var(--wh)}
+  .cita.cancelada{opacity:.4}.cita.cancelada b{text-decoration:line-through}
+  .cita.hecha .h::after{content:" ✓";font-size:16px}
+  .descanso{text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g2);padding:12px;border:1px dashed var(--line);margin:12px 0}
+  .form-libre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .form-libre label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);display:block;margin-bottom:6px}
+  .form-libre input{width:100%;background:var(--g1);border:1px solid var(--line);padding:13px;outline:none;color-scheme:dark}
+  .form-libre .full{grid-column:1/-1}
+  .rapidos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+  .lista-libres .item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+  .lista-libres small{color:var(--g2)}
+  .tabla-h{width:100%;border-collapse:collapse}
+  .tabla-h td{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tabla-h td:first-child{font-weight:700;width:110px}
+  .tabla-h select{background:var(--g1);border:1px solid var(--line);padding:10px 8px;color-scheme:dark;width:100%;font-variant-numeric:tabular-nums}
+  .tabla-h label{font-size:12px;color:var(--g2);display:flex;gap:6px;align-items:center;white-space:nowrap}
+  .tabla-h .tr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sub{font-size:13px;color:var(--g2);line-height:1.6;margin-bottom:18px}
+  .avisos-erick{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);padding:14px 16px;margin-top:20px;background:var(--bk)}
+  .avisos-erick.off{border-color:#ffd24a;background:rgba(255,210,74,.08)}
+  .avisos-erick b{display:block;font-size:15px}
+  .avisos-erick small{color:var(--g2);font-size:12px}
+  .avisos-erick .acc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .instalar{display:none;margin-top:10px;width:100%}
+  @media (max-width:640px){
+    .cita{grid-template-columns:62px 1fr}
+    .cita .acc{grid-column:1/-1;justify-content:flex-start}
+    .tabla-h td:first-child{width:80px}
+    .form-libre{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="rain" id="rain" aria-hidden="true"></div>
+<div id="demo-banner"></div>
+
+<!-- ============ LOGIN ============ -->
+<div class="wrap" id="v-login" style="display:none">
+  <form class="login" id="f-login">
+    <div class="logo" style="margin-bottom:28px">Barber<b>Erick</b></div>
+    <h1 class="disp">Panel</h1>
+    <input id="l-email" type="email" placeholder="Correo" autocomplete="username" required>
+    <input id="l-pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn">Entrar</button>
+    <div class="error" id="l-error"></div>
+    <button type="button" class="btn ghost instalar" id="btn-instalar">📲 Instalar como app</button>
+  </form>
+</div>
+
+<!-- ============ PANEL ============ -->
+<div class="wrap" id="v-panel" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <a class="logo" href="index.html">Barber<b>Erick</b></a>
+    <button class="ico" id="salir">Salir</button>
+  </div>
+
+  <div class="avisos-erick off" id="avisos-erick"></div>
+  <button type="button" class="btn ghost instalar" id="btn-instalar2">📲 Instalar como app en este móvil</button>
+
+  <div class="ptabs" id="ptabs">
+    <button class="on" data-p="citas">Citas</button>
+    <button data-p="libres">Días libres</button>
+    <button data-p="horario">Horario</button>
+  </div>
+
+  <!-- Citas -->
+  <div class="panel on" id="pn-citas">
+    <div class="nav-dia"><button id="d-prev">‹</button><h2 class="disp" id="d-titulo">Hoy</h2><button id="d-next">›</button></div>
+    <div class="resumen-dia">
+      <div><b id="d-n">0</b><span>Citas</span></div>
+      <div><b id="d-caja">0€</b><span>Caja prevista</span></div>
+      <div><b id="d-libre">—</b><span>Primer hueco</span></div>
+    </div>
+    <div id="lista-citas"></div>
+    <div class="rapidos" style="margin-top:18px"><button class="ico" id="no-trabajo-dia">No trabajo este día</button></div>
+  </div>
+
+  <!-- Días libres -->
+  <div class="panel" id="pn-libres">
+    <p class="sub">Los días que marques aquí no se podrán reservar. Sirve para festivos, vacaciones o cualquier día que no abras.</p>
+    <div class="rapidos">
+      <button class="ico" data-rapido="0">Hoy no trabajo</button>
+      <button class="ico" data-rapido="1">Mañana no trabajo</button>
+    </div>
+    <form class="form-libre" id="f-libre">
+      <div><label>Desde</label><input type="date" id="lb-desde" required></div>
+      <div><label>Hasta</label><input type="date" id="lb-hasta" required></div>
+      <div class="full"><label>Motivo (se ve en la web)</label><input id="lb-motivo" placeholder="Vacaciones, festivo…" maxlength="40"></div>
+      <button class="btn full">Bloquear estos días</button>
+    </form>
+    <div class="error" id="lb-error"></div>
+    <div class="lista-libres" id="lista-libres"></div>
+  </div>
+
+  <!-- Horario -->
+  <div class="panel" id="pn-horario">
+    <p class="sub">Tu horario de cada semana. Si un día solo trabajas por la mañana, deja la tarde vacía.</p>
+    <table class="tabla-h" id="tabla-h"></table>
+    <button class="btn" id="g-horario" style="margin-top:20px;width:100%">Guardar horario</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/push.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barber Erick · Barbería en Jódar · Reserva tu cita</title>
+<meta name="description" content="Barbería en Jódar (Jaén). Cortes, fades, barba, mechas y color. Reserva tu cita online en segundos.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f5f5f2'/><text x='50' y='72' font-size='64' font-family='Arial Black,Arial' font-weight='900' text-anchor='middle' fill='%230a0a0a'>E</text></svg>">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barber Erick">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<header>
+  <a class="logo" href="#">Barber<b>Erick</b></a>
+  <nav>
+    <a href="#servicios">Servicios</a><a href="#trabajos">Trabajos</a><a href="#sobre">Sobre mí</a><a href="#horario">Horario</a><a href="#instagram">Instagram</a>
+  </nav>
+  <a class="btn" href="#reservar">Reservar</a>
+</header>
+
+<main>
+  <!-- ============ INICIO ============ -->
+  <div class="hero">
+    <div>
+      <div class="tag"><span class="dot" id="estado-dot"></span><span id="estado-txt">Jódar, Jaén</span></div>
+      <h1 class="disp">Barber<br><span class="out">Erick</span></h1>
+      <p>Cortes, fades, diseños, barba y color con estilo propio. Elige servicio, día y hora, y reserva tu cita en segundos.</p>
+      <div class="cta">
+        <a class="btn" href="#reservar">Reservar cita →</a>
+        <a class="btn ghost" id="ig-btn" target="_blank" rel="noopener">@itx_erick.08</a>
+      </div>
+      <div class="stats">
+        <div><strong id="n-serv">14</strong><span>Servicios</span></div>
+        <div><strong id="desde">desde 2€</strong><span>Precios</span></div>
+        <div><strong>Nivel 2</strong><span>Certificado oficial</span></div>
+      </div>
+    </div>
+    <div class="hero-foto">
+      <img src="img/corte-fade-rayas.jpg" alt="Corte fade con rayas hecho por Erick">
+      <div class="sello"><b>Fade a tijera</b>y diseños a mano</div>
+    </div>
+  </div>
+
+  <div class="marquee" aria-hidden="true"><div>
+    <span>Fade ✦ Corte ✦ Barba ✦ Diseños ✦ Mechas ✦ Color ✦ Cejas ✦ Barber Erick ✦ @itx_erick.08 ✦</span>
+    <span>Fade ✦ Corte ✦ Barba ✦ Diseños ✦ Mechas ✦ Color ✦ Cejas ✦ Barber Erick ✦ @itx_erick.08 ✦</span>
+  </div></div>
+
+  <!-- ============ SERVICIOS ============ -->
+  <section id="servicios">
+    <div class="head">
+      <div><div class="kicker">01 — Servicios</div><h2 class="disp">Elige tu<br>servicio</h2></div>
+      <p>Precios claros y tiempos reales. Pulsa «Reservar» en cualquier servicio y elige tu hueco.</p>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="on" data-cat="cortes">Cortes</button>
+      <button data-cat="barba">Barba y cara</button>
+      <button data-cat="color">Color</button>
+    </div>
+    <div class="grid" id="grid-servicios"></div>
+  </section>
+
+  <!-- ============ TRABAJOS ============ -->
+  <section id="trabajos" style="padding-top:20px">
+    <div class="head">
+      <div><div class="kicker">02 — Trabajos</div><h2 class="disp">Mis<br>cortes</h2></div>
+      <p>Fades, rayas y diseños hechos en la barbería. Pasa el dedo o el ratón por encima para verlos en color.</p>
+    </div>
+    <div class="galeria">
+      <figure><img loading="lazy" src="img/corte-fade.jpg" alt="Fade con dos rayas"><figcaption>Fade + rayas</figcaption></figure>
+      <figure><img loading="lazy" src="img/corte-diseno.jpg" alt="Diseño tribal en el pelo"><figcaption>Diseño</figcaption></figure>
+      <figure><img loading="lazy" src="img/corte-fade-rayas.jpg" alt="Mid fade con rayas"><figcaption>Mid fade</figcaption></figure>
+      <figure><img loading="lazy" src="img/corte-raya.jpg" alt="Degradado con raya larga"><figcaption>Raya</figcaption></figure>
+      <figure><img loading="lazy" src="img/corte-nino.jpg" alt="Corte infantil con diseño"><figcaption>Peques</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ SOBRE MÍ ============ -->
+  <section id="sobre" style="padding-top:20px">
+    <div class="head">
+      <div><div class="kicker">03 — Sobre mí</div><h2 class="disp">Erick,<br>barbero</h2></div>
+      <p>Formado y certificado. Cada corte con calma, a tu gusto y con buen ambiente.</p>
+    </div>
+    <div class="sobre">
+      <div class="fotos">
+        <img loading="lazy" src="img/local.jpg" alt="Interior de la barbería">
+        <img loading="lazy" src="img/certificados.jpg" alt="Diplomas y certificados de Erick">
+      </div>
+      <div>
+        <h3 class="disp">Tu barbería<br>en Jódar</h3>
+        <p>Soy Erick. Me dedico a los fades, los diseños a mano y el color. Tengo el certificado oficial de barbería y sigo formándome para que salgas siempre como quieres.</p>
+        <ul class="titulos">
+          <li><b>01</b><div><span>Certificado de Profesionalidad de Barbería</span><small>Nivel de cualificación 2 · Úbeda, 2026</small></div></li>
+          <li><b>02</b><div><span>Diploma de barbería</span><small>Academia José Luis Peluqueros · 2025</small></div></li>
+          <li><b>03</b><div><span>Elite Academy Club · Fade a tijera</span><small>Erick Gómez Academy</small></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HORARIO Y UBICACIÓN ============ -->
+  <section id="horario" style="padding-top:20px">
+    <div class="head">
+      <div><div class="kicker">04 — Horario y ubicación</div><h2 class="disp">Cuándo y<br>dónde</h2></div>
+      <p>Cerrado de 13:00 a 16:00 para comer. Sábados solo por la mañana y domingos cerrado.</p>
+    </div>
+    <div class="info">
+      <div>
+        <ul class="hours" id="horas-semana"></ul>
+        <div class="libres-aviso" id="libres-aviso"></div>
+      </div>
+      <div class="mapa" id="mapa">
+        <div class="fallback"></div>
+        <div class="pin"><i></i><em>Barber Erick</em></div>
+        <div class="addr"><span id="ciudad">Jódar, 23500 · Jaén</span><a class="btn sm" id="como-llegar" target="_blank" rel="noopener">Cómo llegar</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESERVAR ============ -->
+  <section id="reservar" style="padding-top:20px">
+    <div class="head">
+      <div><div class="kicker">05 — Reserva</div><h2 class="disp">Pide tu<br>cita</h2></div>
+      <p>En cuatro pasos. Solo te salen las horas que de verdad están libres.</p>
+    </div>
+    <div class="reserva" id="caja-reserva">
+      <div id="pasos">
+        <div class="paso" id="p1"><h4><i>1</i>Servicio</h4><div class="chips" id="chips-serv"></div></div>
+        <div class="paso bloq" id="p2"><h4><i>2</i>Día</h4><div class="dias" id="dias"></div></div>
+        <div class="paso bloq" id="p3"><h4><i>3</i>Hora</h4><div class="horas" id="horas"><div class="vacio">Elige primero un día.</div></div></div>
+        <div class="paso bloq" id="p4" style="margin-bottom:0"><h4><i>4</i>Tus datos</h4>
+          <div class="campos">
+            <input id="f-nombre" placeholder="Nombre" autocomplete="name" maxlength="60">
+            <input id="f-tel" placeholder="Teléfono" type="tel" autocomplete="tel" inputmode="tel" maxlength="15">
+            <textarea id="f-nota" placeholder="Algo que deba saber (opcional)" maxlength="200"></textarea>
+          </div>
+          <div class="avisos" id="avisos"></div>
+          <div id="captcha" style="margin-top:14px"></div>
+        </div>
+      </div>
+      <div class="resumen" id="resumen">
+        <h4>Tu cita</h4>
+        <dl>
+          <dt>Servicio</dt><dd id="r-serv">—</dd>
+          <dt>Duración</dt><dd id="r-dur">—</dd>
+          <dt>Día</dt><dd id="r-dia">—</dd>
+          <dt>Hora</dt><dd id="r-hora">—</dd>
+        </dl>
+        <div class="total"><span>Total</span><b id="r-total">0€</b></div>
+        <button class="btn" id="btn-reservar" disabled>Confirmar cita</button>
+        <div class="error" id="r-error"></div>
+        <p class="nota-pie">Se paga en la barbería. Si no puedes venir, avisa por Instagram para dejar el hueco a otro.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INSTAGRAM ============ -->
+  <div class="ig-block" id="instagram">
+    <div class="kicker">06 — Sígueme</div>
+    <div class="handle">@itx_<span class="out">erick</span>.08</div>
+    <p>Los últimos cortes, fades y diseños, cada semana en Instagram.</p>
+    <a class="btn" id="ig-btn2" target="_blank" rel="noopener">Ver Instagram →</a>
+  </div>
+</main>
+
+<footer>
+  <div class="logo">Barber<b>Erick</b></div>
+  <span id="pie-contacto"></span>
+  <span>© <span id="anio"></span> · <a href="admin.html">Acceso Erick</a></span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/push.js"></script>
+<script src="js/web.js"></script>
+</body>
+</html>

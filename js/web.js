@@ -1,0 +1,275 @@
+// =====================================================================
+//  Web pública: servicios, horario, mapa y reservas
+// =====================================================================
+(async function () {
+  const C = window.CONFIG, A = window.API, U = A.U;
+  const $ = id => document.getElementById(id);
+  const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- Fondo de letras cayendo ----------
+  (function fondo() {
+    const track = document.createElement('div'); track.className = 'track';
+    const tam = [110, 46, 72, 46, 130, 46, 64]; let html = '';
+    for (let k = 0; k < 2; k++) for (let r = 0; r < 28; r++) {
+      const sz = tam[r % tam.length], ig = sz === 46; let fila = '';
+      for (let i = 0; i < 14; i++) fila += ig ? `<span class="ig">@${C.INSTAGRAM}</span>` : `<span class="${(i + r) % 2 ? 'o' : 'f'}">${C.NEGOCIO}</span>`;
+      html += `<div class="line" style="font-size:${sz}px;transform:translateX(${-(r * 137) % 600}px)">${fila}</div>`;
+    }
+    track.innerHTML = html; const rot = document.createElement('div'); rot.className = 'rot'; rot.appendChild(track); $('rain').appendChild(rot);
+  })();
+
+  // ---------- Enlaces fijos ----------
+  const ig = `https://instagram.com/${C.INSTAGRAM}`;
+  $('ig-btn').href = $('ig-btn2').href = ig;
+  $('como-llegar').href = C.MAPS_URL;
+  $('ciudad').textContent = C.CIUDAD;
+  $('anio').textContent = new Date().getFullYear();
+  $('pie-contacto').innerHTML = `<a href="mailto:${C.EMAIL}">${C.EMAIL}</a> · ${C.CIUDAD}`;
+
+  // Mapa real (en blanco y negro). Con ?sinmapa se deja el dibujo.
+  if (!location.search.includes('sinmapa')) {
+    const f = document.createElement('iframe');
+    f.loading = 'lazy'; f.title = 'Mapa de Barber Erick';
+    f.src = `https://maps.google.com/maps?q=${C.LAT},${C.LNG}&z=16&output=embed`;
+    $('mapa').prepend(f);
+    $('mapa').querySelector('.pin').style.display = 'none';
+  }
+
+  // ---------- Cargar datos ----------
+  let servicios = [], horario = [], diasLibres = [];
+  try {
+    await A.iniciar();
+    [servicios, horario, diasLibres] = await Promise.all([A.servicios(), A.horario(), A.diasLibres()]);
+  } catch (e) {
+    $('grid-servicios').innerHTML = `<div class="card"><div class="desc">No se pudieron cargar los servicios. Recarga la página.</div></div>`;
+    console.error(e); return;
+  }
+
+  $('n-serv').textContent = servicios.length;
+  $('desde').textContent = 'desde ' + U.precio(Math.min(...servicios.map(s => s.precio)));
+
+  // ---------- Servicios con pestañas ----------
+  function pintarServicios(cat) {
+    $('grid-servicios').innerHTML = servicios.filter(s => s.categoria === cat).map(s => `
+      <div class="card ${s.destacado ? 'vip' : ''}">
+        <div class="top"><h3>${esc(s.nombre)}</h3><div class="price">${U.precio(s.precio)}</div></div>
+        <div class="desc">${esc(s.descripcion || '')}</div>
+        <div class="meta">${s.destacado ? '<span class="badge">El más pedido</span>' : `<span>${U.dur(s.minutos)}</span>`}
+          <button data-reservar="${s.id}">Reservar${s.destacado ? ' · ' + U.dur(s.minutos) : ''}</button></div>
+      </div>`).join('');
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
+    pintarServicios(b.dataset.cat);
+  });
+  pintarServicios('cortes');
+
+  // ---------- Horario semanal ----------
+  const hoy = new Date(), hoyIso = U.iso(hoy), hoyDow = hoy.getDay();
+  const tramo = h => !h || !h.abre1 ? 'Cerrado'
+    : `<em>${h.abre1.slice(0, 5)} – ${h.cierra1.slice(0, 5)}</em>` + (h.abre2 ? ` · <em>${h.abre2.slice(0, 5)} – ${h.cierra2.slice(0, 5)}</em>` : '');
+  const libreHoy = diasLibres.find(d => hoyIso >= d.desde && hoyIso <= d.hasta);
+  $('horas-semana').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => {
+    const h = horario.find(x => x.dia_semana === d), cerrado = !h || !h.abre1;
+    const esHoy = d === hoyDow;
+    return `<li class="${esHoy ? 'today' : ''} ${cerrado ? 'off' : ''}"><span>${DIAS[d]}${esHoy ? ' · Hoy' : ''}</span>
+            <span>${esHoy && libreHoy ? 'Hoy no abro' : tramo(h)}</span></li>`;
+  }).join('');
+
+  const proximos = diasLibres.filter(d => d.hasta >= hoyIso).slice(0, 3);
+  if (proximos.length) {
+    const f = iso => new Date(iso + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    $('libres-aviso').innerHTML = '<b>Días sin abrir:</b> ' + proximos.map(d =>
+      (d.desde === d.hasta ? f(d.desde) : `${f(d.desde)} – ${f(d.hasta)}`) + (d.motivo ? ` (${esc(d.motivo)})` : '')).join(' · ');
+  }
+
+  // ---------- ¿Abierto ahora? ----------
+  (function estado() {
+    const h = horario.find(x => x.dia_semana === hoyDow), m = hoy.getHours() * 60 + hoy.getMinutes();
+    const tramos = h && h.abre1 ? [[h.abre1, h.cierra1], [h.abre2, h.cierra2]].filter(t => t[0]).map(t => t.map(U.min)) : [];
+    const abierto = !libreHoy && tramos.find(([a, c]) => m >= a && m < c);
+    const siguiente = !libreHoy && tramos.find(([a]) => m < a);
+    let txt;
+    if (abierto) txt = `Abierto ahora · hasta las ${U.hhmm(abierto[1])}`;
+    else if (siguiente) txt = `Cerrado ahora · abre a las ${U.hhmm(siguiente[0])}`;
+    else txt = 'Cerrado ahora · reserva para otro día';
+    $('estado-txt').textContent = `${txt} · Jódar`;
+    $('estado-dot').classList.toggle('off', !abierto);
+  })();
+
+  // =====================================================================
+  //  RESERVAS
+  // =====================================================================
+  const sel = { serv: null, fecha: null, hora: null };
+
+  $('chips-serv').innerHTML = servicios.map(s =>
+    `<button class="chip" data-id="${s.id}">${esc(s.nombre)} <small>${U.precio(s.precio)}</small></button>`).join('');
+
+  function elegirServicio(id) {
+    sel.serv = servicios.find(s => s.id === +id); sel.hora = null;
+    [...$('chips-serv').children].forEach(c => c.classList.toggle('on', +c.dataset.id === sel.serv.id));
+    pintarDias();
+    if (sel.fecha) pintarHoras(); else $('horas').innerHTML = '<div class="vacio">Elige un día.</div>';
+    actualizar();
+  }
+  $('chips-serv').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) elegirServicio(c.dataset.id); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-reservar]'); if (!b) return;
+    elegirServicio(b.dataset.reservar);
+    $('reservar').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  function diaCerrado(iso) {
+    const h = horario.find(x => x.dia_semana === new Date(iso + 'T12:00').getDay());
+    return !h || !h.abre1 || diasLibres.some(d => iso >= d.desde && iso <= d.hasta);
+  }
+
+  function pintarDias() {
+    let html = '';
+    for (let i = 0; i < C.DIAS_A_LA_VISTA; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const iso = U.iso(d), cerrado = diaCerrado(iso);
+      const nom = i === 0 ? 'Hoy' : i === 1 ? 'Mañ.' : DIAS[d.getDay()].slice(0, 3);
+      html += `<button class="dia ${sel.fecha === iso ? 'on' : ''}" data-f="${iso}" ${cerrado ? 'disabled' : ''}>
+        <small>${nom}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</small></button>`;
+    }
+    $('dias').innerHTML = html;
+  }
+  $('dias').addEventListener('click', e => {
+    const b = e.target.closest('.dia'); if (!b || b.disabled) return;
+    sel.fecha = b.dataset.f; sel.hora = null;
+    [...$('dias').children].forEach(x => x.classList.toggle('on', x === b));
+    pintarHoras(); actualizar();
+  });
+
+  async function pintarHoras() {
+    $('horas').innerHTML = '<div class="vacio">Buscando huecos…</div>';
+    const pedida = sel.fecha + sel.serv.id;
+    let ocupados = [];
+    try { ocupados = await A.ocupados(sel.fecha); } catch (e) { $('horas').innerHTML = '<div class="vacio">Error al cargar las horas.</div>'; return; }
+    if (pedida !== sel.fecha + sel.serv.id) return;
+    const libres = A.horasLibres({ fecha: sel.fecha, minutos: sel.serv.minutos, horario, ocupados, diasLibres });
+    if (!libres.length) { $('horas').innerHTML = '<div class="vacio">No quedan huecos para este servicio ese día. Prueba otro día.</div>'; return; }
+    const man = libres.filter(h => U.min(h) < 14 * 60), tar = libres.filter(h => U.min(h) >= 14 * 60);
+    const bloque = (t, arr) => arr.length ? `<div class="horas-titulo">${t}</div>` + arr.map(h =>
+      `<button class="hora ${sel.hora === h ? 'on' : ''}" data-h="${h}">${h}</button>`).join('') : '';
+    $('horas').innerHTML = bloque('Mañana', man) + bloque('Tarde', tar);
+  }
+  $('horas').addEventListener('click', e => {
+    const b = e.target.closest('.hora'); if (!b) return;
+    sel.hora = b.dataset.h;
+    $('horas').querySelectorAll('.hora').forEach(x => x.classList.toggle('on', x === b));
+    actualizar(); $('f-nombre').focus({ preventScroll: true });
+  });
+
+  ['f-nombre', 'f-tel'].forEach(id => $(id).addEventListener('input', actualizar));
+
+  // ---------- Anti-robots (Cloudflare Turnstile) ----------
+  let captcha = null, widget = null;
+  const usaCaptcha = !A.DEMO && !!C.TURNSTILE_SITEKEY;
+  if (usaCaptcha) {
+    window.onTurnstile = () => {
+      widget = turnstile.render('#captcha', { sitekey: C.TURNSTILE_SITEKEY, theme: 'dark', language: 'es',
+        callback: t => { captcha = t; actualizar(); },
+        'expired-callback': () => { captcha = null; actualizar(); },
+        'error-callback': () => { captcha = null; actualizar(); } });
+    };
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstile&render=explicit';
+    sc.async = true; document.head.appendChild(sc);
+  }
+
+  // ---------- Avisos al móvil ----------
+  const P = window.PUSH;
+  function pintarAvisos() {
+    const e = P.estado();
+    if (e === 'ok') {
+      $('avisos').innerHTML = `<label class="aviso-box"><input type="checkbox" id="f-avisos" checked>
+        <div><b>🔔 Avisarme en el móvil</b><small>Te llega la confirmación, un recordatorio la tarde antes y otro 2 horas antes. Al confirmar, el móvil te pedirá permiso: pulsa <b>Permitir</b>.</small></div></label>`;
+    } else if (e === 'ios-instalar') {
+      $('avisos').innerHTML = `<div class="aviso-ios"><b>🔔 ¿Quieres avisos en tu iPhone?</b>
+        <ol><li>Pulsa <b>Compartir</b> <span aria-hidden="true">⬆︎</span> abajo en Safari</li><li><b>Añadir a pantalla de inicio</b></li><li>Abre <b>Barber Erick</b> desde el icono y reserva ahí</li></ol>
+        Si no, al terminar podrás añadir la cita a tu calendario y te avisará igual.</div>`;
+    } else if (e === 'bloqueadas') {
+      $('avisos').innerHTML = `<div class="aviso-ios"><b>🔕 Tienes los avisos bloqueados</b> para esta web. Actívalos en el candado ⓘ de la barra de direcciones → Notificaciones → Permitir. Si no, añade la cita a tu calendario al terminar.</div>`;
+    } else $('avisos').innerHTML = '';
+  }
+  pintarAvisos();
+
+  function actualizar() {
+    const s = sel.serv;
+    $('p1').classList.toggle('hecho', !!s);
+    $('p2').classList.toggle('bloq', !s); $('p2').classList.toggle('hecho', !!sel.fecha);
+    $('p3').classList.toggle('bloq', !sel.fecha); $('p3').classList.toggle('hecho', !!sel.hora);
+    $('p4').classList.toggle('bloq', !sel.hora);
+    $('r-serv').textContent = s ? s.nombre : '—';
+    $('r-dur').textContent = s ? U.dur(s.minutos) : '—';
+    $('r-dia').textContent = sel.fecha ? U.fechaLarga(sel.fecha) : '—';
+    $('r-hora').textContent = sel.hora ? `${sel.hora} – ${U.hhmm(U.min(sel.hora) + s.minutos)}` : '—';
+    $('r-total').textContent = s ? U.precio(s.precio) : '0€';
+    const datos = $('f-nombre').value.trim().length >= 2 && /^[0-9+ ]{9,15}$/.test($('f-tel').value.trim());
+    $('btn-reservar').disabled = !(s && sel.fecha && sel.hora && datos && (!usaCaptcha || captcha));
+    $('p4').classList.toggle('hecho', datos);
+  }
+
+  $('btn-reservar').addEventListener('click', async () => {
+    const b = $('btn-reservar'); b.disabled = true; b.textContent = 'Reservando…'; $('r-error').textContent = '';
+    // 1) permiso de avisos (tiene que ir justo después del toque)
+    let sub = null;
+    if ($('f-avisos')?.checked) { try { sub = await P.pedir(); } catch (e) { sub = null; } }
+    try {
+      const token = await A.reservar({ servicio_id: sel.serv.id, nombre: $('f-nombre').value, telefono: $('f-tel').value,
+                         fecha: sel.fecha, hora: sel.hora, nota: $('f-nota').value.trim(), captcha });
+      let avisos = false;
+      if (sub) { try { if (!sub.demo) await A.avisoCliente(token, sub); avisos = true; } catch (e) { console.error(e); } }
+      exito(avisos);
+    } catch (e) {
+      $('r-error').textContent = e.message.replace(/^.*?: /, '');
+      b.textContent = 'Confirmar cita';
+      if (usaCaptcha && window.turnstile) { captcha = null; turnstile.reset(widget); }
+      if (/coger/.test(e.message)) { sel.hora = null; pintarHoras(); }
+      actualizar();
+    }
+  });
+
+  function exito(avisos) {
+    const s = sel.serv, fin = U.hhmm(U.min(sel.hora) + s.minutos);
+    $('caja-reserva').innerHTML = `<div class="exito" style="grid-column:1/-1">
+      <div class="check">✓</div>
+      <h3 class="disp">¡Cita<br>reservada!</h3>
+      <p><b>${esc(s.nombre)}</b> · ${U.fechaLarga(sel.fecha)}<br>de ${sel.hora} a ${fin} · ${U.precio(s.precio)}</p>
+      <div class="estado-aviso">${avisos ? '🔔 Avisos activados en este móvil' : '🔕 Sin avisos: añádela a tu calendario 👇'}</div>
+      <div class="cta">
+        <a class="btn" id="btn-gcal" target="_blank" rel="noopener">Añadir a Google Calendar</a>
+        <button class="btn ghost" id="btn-ics">Calendario del iPhone / otro</button>
+        <a class="btn ghost" href="${C.MAPS_URL}" target="_blank" rel="noopener">Cómo llegar</a></div>
+      <p class="nota-pie" style="margin-top:20px">Con el calendario, tu móvil también te avisa antes de la cita.</p></div>`;
+    $('btn-gcal').href = enlaceGoogle(s, sel.fecha, sel.hora, fin);
+    $('btn-ics').onclick = () => descargarICS(s, sel.fecha, sel.hora, fin);
+  }
+
+  function enlaceGoogle(s, fecha, ini, fin) {
+    const f = (d, h) => d.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: `${s.nombre} · Barber Erick`,
+      dates: `${f(fecha, ini)}/${f(fecha, fin)}`, ctz: 'Europe/Madrid',
+      details: `Cita en Barber Erick (${U.precio(s.precio)}). Cómo llegar: ${C.MAPS_URL}`, location: `Barber Erick, ${C.CIUDAD}` });
+    return 'https://calendar.google.com/calendar/render?' + q;
+  }
+
+  function descargarICS(s, fecha, ini, fin) {
+    const f = (d, h) => d.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Barber Erick//ES', 'BEGIN:VEVENT',
+      `UID:${Date.now()}@barbererick`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+      `DTSTART;TZID=Europe/Madrid:${f(fecha, ini)}`, `DTEND;TZID=Europe/Madrid:${f(fecha, fin)}`,
+      `SUMMARY:${s.nombre} · Barber Erick`, `LOCATION:Barber Erick\\, ${C.CIUDAD}`, `DESCRIPTION:${C.MAPS_URL}`,
+      'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Cita en Barber Erick', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = 'cita-barber-erick.ics'; a.click();
+  }
+
+  pintarDias(); actualizar();
+})();

@@ -1,0 +1,7 @@
+# Nunca subir a GitHub
+.secretos.json
+.ajustes.json
+supabase/migrations/
+supabase/.temp/
+supabase/.branches/
+node_modules/

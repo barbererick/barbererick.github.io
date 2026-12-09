@@ -1,0 +1,8 @@
+# Configuración mínima para la Supabase CLI (la usa instalar.ps1)
+project_id = "barber-erick"
+
+[functions.avisos]
+verify_jwt = false
+
+[functions.reservar]
+verify_jwt = false
