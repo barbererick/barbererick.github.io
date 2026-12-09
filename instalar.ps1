@@ -94,6 +94,7 @@ if (-not $anon) { $anon = $vals | Where-Object { (RolJwt $_) -eq 'anon' } | Sele
 $srv = $vals | Where-Object { $_ -like 'sb_secret_*' } | Select-Object -First 1
 if (-not $srv) { $srv = $vals | Where-Object { (RolJwt $_) -eq 'service_role' } | Select-Object -First 1 }
 if (-not $anon -or -not $srv) { throw 'No pude leer las claves del proyecto. ¿El token es correcto?' }
+Poner $aj 'anon' $anon; GuardarTodo      # clave pública: actualizar.ps1 la vuelve a poner en config.js
 Ok "Proyecto listo: https://$ref.supabase.co"
 
 # ---------- 3. Claves secretas (en .secretos.json, que NO se sube a GitHub) ----------
