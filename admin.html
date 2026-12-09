@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="img/icono-erick-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mis citas">
-<link rel="stylesheet" href="css/estilos.css?v=202612092258">
+<link rel="stylesheet" href="css/estilos.css?v=202612092317">
 <style>
   body{min-height:100vh}
   .wrap{max-width:900px;margin:0 auto;padding:30px 5vw 80px;position:relative;z-index:1}
@@ -31,18 +31,24 @@
   .resumen-dia div{background:var(--bk);padding:16px;text-align:center}
   .resumen-dia b{display:block;font-family:"Inter Display","Inter";font-size:28px}
   .resumen-dia span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
-  .cita{display:grid;grid-template-columns:76px 1fr auto;gap:16px;align-items:center;padding:18px;border:1px solid var(--line);margin-bottom:-1px;background:var(--bk)}
+  .cita{display:grid;grid-template-columns:76px 1fr;gap:16px;align-items:center;padding:18px;border:1px solid var(--line);margin-bottom:-1px;background:var(--bk)}
   .cita .h{font-family:"Inter Display","Inter";font-size:24px;font-weight:900;line-height:1}
   .cita .h small{display:block;font-size:12px;color:var(--g2);font-weight:500;margin-top:4px}
   .cita b{font-size:17px}
   .cita p{color:var(--g2);font-size:14px;margin-top:3px}
   .cita .nota{color:var(--wh);font-style:italic}
-  .cita .acc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  @media (max-width:420px){ .cita .acc .ico{padding:0 7px;font-size:11px;letter-spacing:.04em} .cita .acc{gap:4px} }
+  .cita .acc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;grid-column:1/-1}
+  .cita .acc .ico{flex:1;min-width:0;height:44px;font-size:12px;white-space:nowrap}
+  .cita .acc-cita{margin-top:-6px}
+  .cita .ico.ok{border-color:#3ddc84;color:#3ddc84}
+  .cita .ico.no{border-color:#ff5a52;color:#ff5a52}
+  .estado-tag{grid-column:1/-1;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+  .hecha-tag{color:#3ddc84}.cancel-tag{color:#ff5a52}
+  @media (max-width:420px){ .cita .acc .ico{padding:0 6px;font-size:11px;letter-spacing:.02em} .cita .acc{gap:5px} }
   .ico{background:transparent;border:1px solid var(--line);height:38px;min-width:38px;padding:0 10px;cursor:pointer;font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center}
   .ico:hover{border-color:var(--wh)}
   .cita.cancelada{opacity:.4}.cita.cancelada b{text-decoration:line-through}
-  .cita.hecha .h::after{content:" ✓";font-size:16px}
+
   .descanso{text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g2);padding:12px;border:1px dashed var(--line);margin:12px 0}
   .form-libre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .form-libre label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);display:block;margin-bottom:6px}
@@ -114,6 +120,8 @@
   @media (max-width:640px){
     .cita{grid-template-columns:62px 1fr}
     .cita .acc{grid-column:1/-1;justify-content:flex-start}
+    .cita .acc-cita{flex-direction:column}
+    .cita .acc-cita .ico{flex:none;width:100%}
     .tabla-h td:first-child{width:80px}
     .form-libre{grid-template-columns:1fr}
   }
@@ -228,9 +236,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="js/config.js?v=202612092258"></script>
-<script src="js/datos.js?v=202612092258"></script>
-<script src="js/push.js?v=202612092258"></script>
-<script src="js/admin.js?v=202612092258"></script>
+<script src="js/config.js?v=202612092317"></script>
+<script src="js/datos.js?v=202612092317"></script>
+<script src="js/push.js?v=202612092317"></script>
+<script src="js/admin.js?v=202612092317"></script>
 </body>
 </html>

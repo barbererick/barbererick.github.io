@@ -196,13 +196,16 @@
           <div class="h">${c.hora_inicio.slice(0, 5)}<small>${c.hora_fin.slice(0, 5)}</small></div>
           <div><b>${esc(c.nombre)}</b>${c.estado === 'confirmada' && !dentro(h, c) ? '<span class="fuera-tag">Fuera de horario</span>' : ''}<p>${esc(c.servicios?.nombre)} · ${U.precio(c.servicios?.precio || 0)} · ${esc(c.telefono)}</p>
             ${c.nota ? `<p class="nota">“${esc(c.nota)}”</p>` : ''}</div>
-          <div class="acc">
-            <a class="ico" href="tel:${tel}" title="Llamar">Llamar</a>
-            <a class="ico" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener" title="WhatsApp">WhatsApp</a>
-            ${c.estado === 'confirmada' ? `<button class="ico" data-mover="${c.id}" title="Cambiar día u hora">Cambiar</button>
-            <button class="ico" data-est="hecha" data-id="${c.id}" title="Hecha">✓</button>
-            <button class="ico" data-est="cancelada" data-id="${c.id}" title="Cancelar">✕</button>`
-            : `<button class="ico" data-est="confirmada" data-id="${c.id}">Deshacer</button>`}
+          ${c.estado === 'hecha' ? '<div class="estado-tag hecha-tag">✓ Corte realizado</div>' : c.estado === 'cancelada' ? '<div class="estado-tag cancel-tag">Cancelada</div>' : ''}
+          <div class="acc acc-contacto">
+            <a class="ico" href="tel:${tel}">📞 Llamar</a>
+            <a class="ico" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">💬 WhatsApp</a>
+          </div>
+          <div class="acc acc-cita">
+            ${c.estado === 'confirmada' ? `<button class="ico" data-mover="${c.id}">🕒 Cambiar hora</button>
+            <button class="ico ok" data-est="hecha" data-id="${c.id}">✓ Corte realizado</button>
+            <button class="ico no" data-est="cancelada" data-id="${c.id}">✕ Cancelar corte</button>`
+            : `<button class="ico" data-est="confirmada" data-id="${c.id}">↩ Volver a pendiente</button>`}
           </div></div>`;
       }
       $('lista-citas').innerHTML = html;
@@ -212,11 +215,12 @@
     const mv = e.target.closest('[data-mover]'); if (mv) { abrirCambio(+mv.dataset.mover); return; }
     const b = e.target.closest('[data-est]'); if (!b) return;
     const c = citasDia.find(x => x.id === +b.dataset.id);
-    if (b.dataset.est === 'cancelada' && !confirm('¿Cancelar esta cita? El hueco quedará libre y al cliente le llegará un aviso si los tiene activados.')) return;
+    if (b.dataset.est === 'cancelada' && !confirm(`¿Cancelar el corte de ${c?.nombre || 'este cliente'}? El hueco quedará libre y al cliente le llegará un aviso si los tiene activados.`)) return;
+    if (b.dataset.est === 'hecha' && !confirm(`¿Marcar el corte de ${c?.nombre || 'este cliente'} como realizado?`)) return;
     try {
       await A.estadoCita(+b.dataset.id, b.dataset.est); cargarCitas();
       if (b.dataset.est === 'cancelada' && c) avisarWhatsApp(c, `Hola ${c.nombre}, te escribo de Barber Erick: tu cita del ${fechaTxt(c.fecha)} a las ${c.hora_inicio.slice(0, 5)} queda cancelada. Si quieres, reserva otra en ${location.origin}${location.pathname.replace('admin.html', '')}`, 'Cita cancelada');
-      else toast('Hecho');
+      else toast({ hecha: 'Corte realizado ✓', confirmada: 'Vuelve a estar pendiente' }[b.dataset.est] || 'Hecho');
     } catch (err) { toast(err.message, 6000); }
   });
 
