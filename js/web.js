@@ -45,29 +45,12 @@
     await A.iniciar();
     [servicios, horario, diasLibres, especiales] = await Promise.all([A.servicios(), A.horario(), A.diasLibres(), A.especiales().catch(() => [])]);
   } catch (e) {
-    $('grid-servicios').innerHTML = `<div class="card"><div class="desc">No se pudieron cargar los servicios. Recarga la página.</div></div>`;
+    $('chips-serv').innerHTML = '<div class="vacio">No se pudieron cargar los servicios. Recarga la página.</div>';
     console.error(e); return;
   }
 
   $('n-serv').textContent = servicios.length;
   $('desde').textContent = 'desde ' + U.precio(Math.min(...servicios.map(s => s.precio)));
-
-  // ---------- Servicios con pestañas ----------
-  function pintarServicios(cat) {
-    $('grid-servicios').innerHTML = servicios.filter(s => s.categoria === cat).map(s => `
-      <div class="card ${s.destacado ? 'vip' : ''}">
-        <div class="top"><h3>${esc(s.nombre)}</h3><div class="price">${U.precio(s.precio)}</div></div>
-        <div class="desc">${esc(s.descripcion || '')}</div>
-        <div class="meta">${s.destacado ? '<span class="badge">El más pedido</span>' : `<span>${U.dur(s.minutos)}</span>`}
-          <button data-reservar="${s.id}">Reservar${s.destacado ? ' · ' + U.dur(s.minutos) : ''}</button></div>
-      </div>`).join('');
-  }
-  $('tabs').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
-    pintarServicios(b.dataset.cat);
-  });
-  pintarServicios('cortes');
 
   // ---------- Horario semanal ----------
   const hoy = new Date(), hoyIso = U.iso(hoy), hoyDow = hoy.getDay();
@@ -109,18 +92,42 @@
   // =====================================================================
   const sel = { serv: null, fecha: null, hora: null };
 
-  $('chips-serv').innerHTML = servicios.map(s =>
-    `<button class="chip" data-id="${s.id}">${esc(s.nombre)} <small>${U.precio(s.precio)}</small></button>`).join('');
+  let categoria = 'cortes';
+  function pintarServicios() {
+    $('chips-serv').innerHTML = servicios.filter(s => s.categoria === categoria).map(s => `
+      <button class="fila-serv ${sel.serv?.id === s.id ? 'on' : ''}" data-id="${s.id}">
+        <span><b>${esc(s.nombre)}${s.destacado ? '<span class="badge">El más pedido</span>' : ''}</b><small>${esc(s.descripcion || '')}</small></span>
+        <span class="dur">${U.dur(s.minutos)}</span><span class="pr">${U.precio(s.precio)}</span>
+      </button>`).join('');
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    categoria = b.dataset.cat;
+    [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
+    pintarServicios();
+  });
+  pintarServicios();
 
   function elegirServicio(id) {
     sel.serv = servicios.find(s => s.id === +id); sel.hora = null;
-    [...$('chips-serv').children].forEach(c => c.classList.toggle('on', +c.dataset.id === sel.serv.id));
+    pintarServicios(); pintarBarra();
     if (sel.fecha && !['libre', 'pocas'].includes(estadoDia(sel.fecha))) sel.fecha = null;
     pintarDias();
     if (sel.fecha) pintarHoras(); else $('horas').innerHTML = '<div class="vacio">Elige un día.</div>';
     actualizar();
   }
-  $('chips-serv').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) elegirServicio(c.dataset.id); });
+  $('chips-serv').addEventListener('click', e => {
+    const c = e.target.closest('.fila-serv'); if (!c) return;
+    elegirServicio(c.dataset.id);
+    setTimeout(() => $('p2').scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);   // pasa al calendario
+  });
+
+  // ---------- Barra fija para reservar (móvil) ----------
+  function pintarBarra() {
+    $('barra-txt').textContent = sel.serv ? `${sel.serv.nombre} · ${U.precio(sel.serv.precio)}` : 'Reserva tu cita';
+  }
+  const enReserva = new IntersectionObserver(es => es.forEach(x => $('barra-reservar').classList.toggle('oculta', x.isIntersecting)), { threshold: 0.05 });
+  enReserva.observe($('reservar'));
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-reservar]'); if (!b) return;
     elegirServicio(b.dataset.reservar);

@@ -115,7 +115,7 @@ h2{font-size:clamp(42px,6vw,84px);line-height:.92}
 .hours li.off span:last-child{color:var(--g2)}
 .libres-aviso{margin-top:22px;font-size:13px;color:var(--g2);line-height:1.6}
 .libres-aviso b{color:var(--wh)}
-.mapa{position:relative;min-height:380px;padding:0!important;overflow:hidden}
+.mapa{position:relative;min-height:340px;padding:0!important;overflow:hidden;background:#111}
 .mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(1) contrast(1.05)}
 .mapa .fallback{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 38px,rgba(245,245,242,.06) 38px 39px),repeating-linear-gradient(90deg,transparent 0 38px,rgba(245,245,242,.06) 38px 39px),#111}
 .mapa .fallback::before{content:"";position:absolute;left:12%;right:20%;top:48%;height:10px;background:rgba(245,245,242,.18);transform:rotate(-12deg)}
@@ -168,6 +168,30 @@ h2{font-size:clamp(42px,6vw,84px);line-height:.92}
 .exito h3{font-size:42px;line-height:.95;margin-bottom:14px}
 .exito p{color:var(--g3);line-height:1.6;margin-bottom:24px}
 .exito .cta{justify-content:center}
+
+/* ---------- Lista de servicios (paso 1) ---------- */
+.lista-serv{border:1px solid var(--line)}
+.fila-serv{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--line);padding:14px 16px;cursor:pointer;color:var(--wh)}
+.fila-serv:last-child{border-bottom:none}
+.fila-serv b{display:block;font-size:16px}
+.fila-serv small{display:block;color:var(--g2);font-size:13px;margin-top:3px;line-height:1.4}
+.fila-serv .dur{color:var(--g2);font-size:12px;letter-spacing:.1em;white-space:nowrap}
+.fila-serv .pr{font-family:"Inter Display","Inter";font-size:22px;font-weight:900;min-width:52px;text-align:right}
+.fila-serv .badge{display:table;margin-top:5px;background:var(--wh);color:var(--bk)}
+.fila-serv:hover{background:#141414}
+.fila-serv.on{background:var(--wh);color:var(--bk)}
+.fila-serv.on small,.fila-serv.on .dur{color:#555}
+.fila-serv.on .badge{background:var(--bk);color:var(--wh)}
+
+/* ---------- Barra fija "Reservar" en el móvil ---------- */
+.barra-reservar{display:none}
+@media (max-width:820px){
+  .barra-reservar{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;
+    background:var(--wh);color:var(--bk);padding:14px 18px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .25s,opacity .25s}
+  .barra-reservar b{letter-spacing:.1em;text-transform:uppercase;font-size:12px;white-space:nowrap}
+  .barra-reservar.oculta{transform:translateY(140%);opacity:0;pointer-events:none}
+  footer{padding-bottom:90px}
+}
 
 /* ---------- Mini calendario de reservas ---------- */
 .mini-cal{display:grid;grid-template-columns:1fr 1fr;gap:18px}
