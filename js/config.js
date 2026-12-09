@@ -3,14 +3,14 @@
 // =====================================================================
 window.CONFIG = {
   // Supabase → Project Settings → API  (si lo dejas vacío, la web va en MODO DEMO)
-  SUPABASE_URL: 'https://nvlkzoylkrztbabkpkks.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_NebyrVtg7Ef_-d15MyK3Rw_kqQUzC-b',          // la clave "anon public", NUNCA la service_role
+  SUPABASE_URL: '',
+  SUPABASE_KEY: '',          // la clave "anon public", NUNCA la service_role
 
   // Notificaciones: la clave PÚBLICA que genera  npx web-push generate-vapid-keys
-  VAPID_PUBLICA: 'BCFAdmCjXFkVhpRROQHaLuBhOjvhbe1uWWLcWOOz-xn-VHXQia6OxtEDrvL18G32Uf0YKygjCKWPkMa0Mi7mSzg',
+  VAPID_PUBLICA: '',
 
   // Anti-robots de Cloudflare (Turnstile): la "Site Key" (pública)
-  TURNSTILE_SITEKEY: '0x4AAAAAAGoEkU5jRP22MdCL',
+  TURNSTILE_SITEKEY: '',
 
   NEGOCIO:   'Barber Erick',
   INSTAGRAM: 'itx_erick.08',
