@@ -20,7 +20,7 @@ window.PUSH = (function () {
   let reg = null;
   async function registrar() {
     if (!('serviceWorker' in navigator)) return null;
-    if (!reg) reg = await navigator.serviceWorker.register('sw.js');
+    if (!reg) { reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); reg.update().catch(() => {}); }
     return reg;
   }
 

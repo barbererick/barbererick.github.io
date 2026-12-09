@@ -39,6 +39,15 @@ foreach ($m in [regex]::Matches($cfg, "'([^']{20,})'")) {
 }
 Write-Host '    Claves puestas' -ForegroundColor Green
 
+# Marca los archivos con la fecha para que los móviles no usen una copia vieja
+$ver = Get-Date -Format 'yyyyMMddHHmm'
+foreach ($h in 'index.html','admin.html') {
+  $ruta = Join-Path $PSScriptRoot $h
+  $html = [IO.File]::ReadAllText($ruta)
+  $html = [regex]::Replace($html, '((?:src|href)="(?:js|css)/[^"?]+)(\?v=\d+)?"', ('$1?v=' + $ver + '"'))
+  [IO.File]::WriteAllText($ruta, $html, $utf8)
+}
+
 Write-Host '==> Subiendo la web a GitHub' -ForegroundColor Cyan
 git add -A
 git diff --cached --quiet

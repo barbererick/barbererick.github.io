@@ -1,6 +1,22 @@
 // Service worker: recibe las notificaciones aunque la web esté cerrada
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// v2: la web siempre se pide nueva al servidor, para que nadie se quede con una versión vieja
+let habiaVersionAnterior = false;
+self.addEventListener('install', () => { habiaVersionAnterior = !!self.registration.active; self.skipWaiting(); });
+self.addEventListener('activate', e => {
+  e.waitUntil(self.clients.claim().then(() => {
+    // Si había una versión vieja, recarga una vez las pestañas/app abiertas para que cojan la nueva.
+    // (no se espera aquí dentro: si no, la recarga y la activación se bloquearían entre sí)
+    if (habiaVersionAnterior) self.clients.matchAll({ type: 'window' })
+      .then(ws => ws.forEach(w => w.navigate(w.url).catch(() => {})));
+  }));
+});
+
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;   // Supabase, Google... no se tocan
+  // (se pide por la URL: una petición de navegación no se puede copiar con opciones nuevas)
+  e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(r)));
+});
 
 self.addEventListener('push', e => {
   let d = {};
