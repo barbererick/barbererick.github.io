@@ -12,6 +12,14 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const MAX_POR_DISPOSITIVO = 2;   // reservas al mes desde el mismo móvil/conexión
+const MAX_POR_HORA = 15;         // reservas en total por hora (freno de emergencia)
+
+async function sha256(t: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -38,10 +46,30 @@ Deno.serve(async (req) => {
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || null;
   if (!(await captchaOk(b.captcha, ip))) return json({ error: "Comprobación anti-robots fallida. Vuelve a intentarlo." }, 400);
 
+  // ---- Límites contra abusos ----
+  // 1) Máximo 2 reservas al mes desde el mismo móvil/conexión (se guarda una huella cifrada, no la IP).
+  //    Las citas que Erick cancela no cuentan.
+  const huella = ip ? await sha256(ip + (Deno.env.get("AVISOS_SECRETO") ?? "")) : null;
+  await db.from("intentos_reserva").delete().lt("creada", new Date(Date.now() - 40 * 864e5).toISOString());
+  if (huella) {
+    const { data: n } = await db.rpc("reservas_de_huella", { p_huella: huella });
+    if ((n ?? 0) >= MAX_POR_DISPOSITIVO)
+      return json({ error: "Desde este móvil ya se han hecho 2 reservas este mes. Si necesitas otra, escribe a Erick por Instagram." }, 429);
+  }
+  // 2) Freno general: si entran muchas reservas en una hora, algo raro pasa
+  const { count: ultimaHora } = await db.from("citas").select("id", { count: "exact", head: true })
+    .gte("creada", new Date(Date.now() - 3600e3).toISOString());
+  if ((ultimaHora ?? 0) >= MAX_POR_HORA)
+    return json({ error: "Ahora mismo hay muchas reservas. Inténtalo dentro de un rato." }, 429);
+
   const { data, error } = await db.rpc("reservar", {
     p_servicio: Number(b.servicio_id), p_nombre: String(b.nombre ?? ""), p_telefono: String(b.telefono ?? ""),
     p_fecha: String(b.fecha ?? ""), p_hora: String(b.hora ?? ""), p_nota: b.nota ? String(b.nota).slice(0, 200) : null,
   });
   if (error) return json({ error: error.message }, 400);
+  if (huella) {
+    const { data: c } = await db.from("citas").select("id").eq("token", data).maybeSingle();
+    await db.from("intentos_reserva").insert({ huella, cita_id: c?.id ?? null });
+  }
   return json({ token: data });
 });

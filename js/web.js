@@ -22,25 +22,28 @@
   // ---------- Enlaces fijos ----------
   const ig = `https://instagram.com/${C.INSTAGRAM}`;
   $('ig-btn').href = $('ig-btn2').href = ig;
-  $('como-llegar').href = C.MAPS_URL;
   $('ciudad').textContent = C.CIUDAD;
   $('anio').textContent = new Date().getFullYear();
   $('pie-contacto').innerHTML = `<a href="mailto:${C.EMAIL}">${C.EMAIL}</a> · ${C.CIUDAD}`;
 
-  // Mapa real (en blanco y negro). Con ?sinmapa se deja el dibujo.
+  // Mapa real. Con ?sinmapa se deja el dibujo (para pruebas sin internet).
+  const destino = C.DIRECCION ? `${C.DIRECCION}, ${C.CIUDAD.replace(' · ', ', ')}` : `${C.LAT},${C.LNG}`;
+  const RUTA = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destino);
+  $('como-llegar').href = RUTA;
   if (!location.search.includes('sinmapa')) {
     const f = document.createElement('iframe');
-    f.loading = 'lazy'; f.title = 'Mapa de Barber Erick';
-    f.src = `https://maps.google.com/maps?q=${C.LAT},${C.LNG}&z=16&output=embed`;
+    f.loading = 'lazy'; f.title = 'Mapa de Barber Erick'; f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.src = `https://maps.google.com/maps?q=${encodeURIComponent(destino)}&z=17&hl=es&output=embed`;
+    $('mapa').querySelector('.fallback')?.remove();          // quita el dibujo, que tapaba el mapa
+    $('mapa').querySelector('.pin')?.remove();
     $('mapa').prepend(f);
-    $('mapa').querySelector('.pin').style.display = 'none';
   }
 
   // ---------- Cargar datos ----------
-  let servicios = [], horario = [], diasLibres = [];
+  let servicios = [], horario = [], diasLibres = [], especiales = [];
   try {
     await A.iniciar();
-    [servicios, horario, diasLibres] = await Promise.all([A.servicios(), A.horario(), A.diasLibres()]);
+    [servicios, horario, diasLibres, especiales] = await Promise.all([A.servicios(), A.horario(), A.diasLibres(), A.especiales().catch(() => [])]);
   } catch (e) {
     $('grid-servicios').innerHTML = `<div class="card"><div class="desc">No se pudieron cargar los servicios. Recarga la página.</div></div>`;
     console.error(e); return;
@@ -72,22 +75,24 @@
     : `<em>${h.abre1.slice(0, 5)} – ${h.cierra1.slice(0, 5)}</em>` + (h.abre2 ? ` · <em>${h.abre2.slice(0, 5)} – ${h.cierra2.slice(0, 5)}</em>` : '');
   const libreHoy = diasLibres.find(d => hoyIso >= d.desde && hoyIso <= d.hasta);
   $('horas-semana').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => {
-    const h = horario.find(x => x.dia_semana === d), cerrado = !h || !h.abre1;
     const esHoy = d === hoyDow;
+    const h = esHoy ? A.horarioDe(hoyIso, horario, especiales) : horario.find(x => x.dia_semana === d), cerrado = !h || !h.abre1;
     return `<li class="${esHoy ? 'today' : ''} ${cerrado ? 'off' : ''}"><span>${DIAS[d]}${esHoy ? ' · Hoy' : ''}</span>
             <span>${esHoy && libreHoy ? 'Hoy no abro' : tramo(h)}</span></li>`;
   }).join('');
 
   const proximos = diasLibres.filter(d => d.hasta >= hoyIso).slice(0, 3);
-  if (proximos.length) {
-    const f = iso => new Date(iso + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-    $('libres-aviso').innerHTML = '<b>Días sin abrir:</b> ' + proximos.map(d =>
-      (d.desde === d.hasta ? f(d.desde) : `${f(d.desde)} – ${f(d.hasta)}`) + (d.motivo ? ` (${esc(d.motivo)})` : '')).join(' · ');
-  }
+  const espProx = especiales.filter(e => e.fecha >= hoyIso).slice(0, 4);
+  const fCorta = iso => new Date(iso + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  let aviso = '';
+  if (proximos.length) aviso += '<b>Días sin abrir:</b> ' + proximos.map(d =>
+      (d.desde === d.hasta ? fCorta(d.desde) : `${fCorta(d.desde)} – ${fCorta(d.hasta)}`) + (d.motivo ? ` (${esc(d.motivo)})` : '')).join(' · ');
+  if (espProx.length) aviso += (aviso ? '<br>' : '') + '<b>Horario especial:</b> ' + espProx.map(e => `${fCorta(e.fecha)}: ${tramo(e)}`).join(' · ');
+  $('libres-aviso').innerHTML = aviso;
 
   // ---------- ¿Abierto ahora? ----------
   (function estado() {
-    const h = horario.find(x => x.dia_semana === hoyDow), m = hoy.getHours() * 60 + hoy.getMinutes();
+    const h = A.horarioDe(hoyIso, horario, especiales), m = hoy.getHours() * 60 + hoy.getMinutes();
     const tramos = h && h.abre1 ? [[h.abre1, h.cierra1], [h.abre2, h.cierra2]].filter(t => t[0]).map(t => t.map(U.min)) : [];
     const abierto = !libreHoy && tramos.find(([a, c]) => m >= a && m < c);
     const siguiente = !libreHoy && tramos.find(([a]) => m < a);
@@ -110,6 +115,7 @@
   function elegirServicio(id) {
     sel.serv = servicios.find(s => s.id === +id); sel.hora = null;
     [...$('chips-serv').children].forEach(c => c.classList.toggle('on', +c.dataset.id === sel.serv.id));
+    if (sel.fecha && !['libre', 'pocas'].includes(estadoDia(sel.fecha))) sel.fecha = null;
     pintarDias();
     if (sel.fecha) pintarHoras(); else $('horas').innerHTML = '<div class="vacio">Elige un día.</div>';
     actualizar();
@@ -122,26 +128,52 @@
   });
 
   function diaCerrado(iso) {
-    const h = horario.find(x => x.dia_semana === new Date(iso + 'T12:00').getDay());
+    const h = A.horarioDe(iso, horario, especiales);
     return !h || !h.abre1 || diasLibres.some(d => iso >= d.desde && iso <= d.hasta);
   }
 
-  function pintarDias() {
-    let html = '';
-    for (let i = 0; i < C.DIAS_A_LA_VISTA; i++) {
-      const d = new Date(); d.setDate(d.getDate() + i);
-      const iso = U.iso(d), cerrado = diaCerrado(iso);
-      const nom = i === 0 ? 'Hoy' : i === 1 ? 'Mañ.' : DIAS[d.getDay()].slice(0, 3);
-      html += `<button class="dia ${sel.fecha === iso ? 'on' : ''}" data-f="${iso}" ${cerrado ? 'disabled' : ''}>
-        <small>${nom}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</small></button>`;
-    }
-    $('dias').innerHTML = html;
+  // ---------- Mini calendario: este mes y el que viene ----------
+  const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const hoyD = new Date(), hoyIsoR = U.iso(hoyD);
+  const limite = U.iso(new Date(hoyD.getFullYear(), hoyD.getMonth() + 2, 0));          // último día del mes que viene
+  const limite60 = (() => { const d = new Date(); d.setDate(d.getDate() + 60); return U.iso(d); })();
+  let ocupRango = [], mesActivo = 0;
+  async function cargarOcupacion() {
+    try { ocupRango = await A.ocupadosRango(hoyIsoR, limite); } catch (e) { ocupRango = []; }
   }
+  function estadoDia(iso) {
+    if (iso < hoyIsoR || iso > limite || iso > limite60) return 'pasado';
+    if (diaCerrado(iso)) return 'cerrado';
+    const n = A.horasLibres({ fecha: iso, minutos: sel.serv?.minutos || 30, horario, diasLibres, especiales,
+      ocupados: ocupRango.filter(o => o.fecha === iso) }).length;
+    return n === 0 ? 'completo' : n <= 4 ? 'pocas' : 'libre';
+  }
+  function pintarDias() {
+    let html = '', tabs = '';
+    for (let k = 0; k < 2; k++) {
+      const primero = new Date(hoyD.getFullYear(), hoyD.getMonth() + k, 1), m = primero.getMonth();
+      const nDias = new Date(primero.getFullYear(), m + 1, 0).getDate(), hueco = (primero.getDay() + 6) % 7;
+      let celdas = '<button class="md vacio-c" disabled></button>'.repeat(hueco);
+      for (let d = 1; d <= nDias; d++) {
+        const iso = U.iso(new Date(primero.getFullYear(), m, d)), st = estadoDia(iso);
+        const tit = { libre: 'Hay horas libres', pocas: 'Quedan pocas horas', completo: 'Completo', cerrado: 'Cerrado', pasado: '' }[st];
+        celdas += `<button class="md ${st} ${iso === hoyIsoR ? 'hoy' : ''} ${sel.fecha === iso ? 'on' : ''}" data-f="${iso}" title="${tit}"
+          ${st === 'libre' || st === 'pocas' ? '' : 'disabled'}>${d}</button>`;
+      }
+      html += `<div class="mini-mes ${k === mesActivo ? 'activo' : ''}"><h5>${MESES[m]}</h5>
+        <div class="mini-sem"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="mini-dias">${celdas}</div></div>`;
+      tabs += `<button class="${k === mesActivo ? 'on' : ''}" data-mes="${k}">${MESES[m]}</button>`;
+    }
+    $('dias').innerHTML = html; $('mini-tabs').innerHTML = tabs;
+  }
+  $('mini-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mes]'); if (!b) return; mesActivo = +b.dataset.mes; pintarDias(); });
   $('dias').addEventListener('click', e => {
-    const b = e.target.closest('.dia'); if (!b || b.disabled) return;
+    const b = e.target.closest('.md'); if (!b || b.disabled) return;
     sel.fecha = b.dataset.f; sel.hora = null;
-    [...$('dias').children].forEach(x => x.classList.toggle('on', x === b));
-    pintarHoras(); actualizar();
+    $('dias').querySelectorAll('.md').forEach(x => x.classList.toggle('on', x === b));
+    if (sel.serv) pintarHoras(); else $('horas').innerHTML = '<div class="vacio">Elige arriba el servicio para ver las horas.</div>';
+    actualizar();
   });
 
   async function pintarHoras() {
@@ -150,7 +182,7 @@
     let ocupados = [];
     try { ocupados = await A.ocupados(sel.fecha); } catch (e) { $('horas').innerHTML = '<div class="vacio">Error al cargar las horas.</div>'; return; }
     if (pedida !== sel.fecha + sel.serv.id) return;
-    const libres = A.horasLibres({ fecha: sel.fecha, minutos: sel.serv.minutos, horario, ocupados, diasLibres });
+    const libres = A.horasLibres({ fecha: sel.fecha, minutos: sel.serv.minutos, horario, ocupados, diasLibres, especiales });
     if (!libres.length) { $('horas').innerHTML = '<div class="vacio">No quedan huecos para este servicio ese día. Prueba otro día.</div>'; return; }
     const man = libres.filter(h => U.min(h) < 14 * 60), tar = libres.filter(h => U.min(h) >= 14 * 60);
     const bloque = (t, arr) => arr.length ? `<div class="horas-titulo">${t}</div>` + arr.map(h =>
@@ -164,7 +196,9 @@
     actualizar(); $('f-nombre').focus({ preventScroll: true });
   });
 
+  let tocado = false;
   ['f-nombre', 'f-tel'].forEach(id => $(id).addEventListener('input', actualizar));
+  $('f-nombre').addEventListener('blur', () => { tocado = true; actualizar(); });
 
   // ---------- Anti-robots (Cloudflare Turnstile) ----------
   let captcha = null, widget = null;
@@ -201,15 +235,17 @@
   function actualizar() {
     const s = sel.serv;
     $('p1').classList.toggle('hecho', !!s);
-    $('p2').classList.toggle('bloq', !s); $('p2').classList.toggle('hecho', !!sel.fecha);
-    $('p3').classList.toggle('bloq', !sel.fecha); $('p3').classList.toggle('hecho', !!sel.hora);
+    $('p2').classList.toggle('hecho', !!sel.fecha);
+    $('p3').classList.toggle('bloq', !sel.fecha || !s); $('p3').classList.toggle('hecho', !!sel.hora);
     $('p4').classList.toggle('bloq', !sel.hora);
     $('r-serv').textContent = s ? s.nombre : '—';
     $('r-dur').textContent = s ? U.dur(s.minutos) : '—';
     $('r-dia').textContent = sel.fecha ? U.fechaLarga(sel.fecha) : '—';
     $('r-hora').textContent = sel.hora ? `${sel.hora} – ${U.hhmm(U.min(sel.hora) + s.minutos)}` : '—';
     $('r-total').textContent = s ? U.precio(s.precio) : '0€';
-    const datos = $('f-nombre').value.trim().length >= 2 && /^[0-9+ ]{9,15}$/.test($('f-tel').value.trim());
+    const pn = A.problemaNombre($('f-nombre').value);
+    $('f-nombre-err').textContent = $('f-nombre').value.trim() && tocado ? (pn || '') : '';
+    const datos = !pn && /^[0-9+ ]{9,15}$/.test($('f-tel').value.trim());
     $('btn-reservar').disabled = !(s && sel.fecha && sel.hora && datos && (!usaCaptcha || captcha));
     $('p4').classList.toggle('hecho', datos);
   }
@@ -229,7 +265,7 @@
       $('r-error').textContent = e.message.replace(/^.*?: /, '');
       b.textContent = 'Confirmar cita';
       if (usaCaptcha && window.turnstile) { captcha = null; turnstile.reset(widget); }
-      if (/coger/.test(e.message)) { sel.hora = null; pintarHoras(); }
+      if (/coger/.test(e.message)) { sel.hora = null; await cargarOcupacion(); pintarDias(); pintarHoras(); }
       actualizar();
     }
   });
@@ -244,7 +280,7 @@
       <div class="cta">
         <a class="btn" id="btn-gcal" target="_blank" rel="noopener">Añadir a Google Calendar</a>
         <button class="btn ghost" id="btn-ics">Calendario del iPhone / otro</button>
-        <a class="btn ghost" href="${C.MAPS_URL}" target="_blank" rel="noopener">Cómo llegar</a></div>
+        <a class="btn ghost" href="${RUTA}" target="_blank" rel="noopener">Cómo llegar</a></div>
       <p class="nota-pie" style="margin-top:20px">Con el calendario, tu móvil también te avisa antes de la cita.</p></div>`;
     $('btn-gcal').href = enlaceGoogle(s, sel.fecha, sel.hora, fin);
     $('btn-ics').onclick = () => descargarICS(s, sel.fecha, sel.hora, fin);
@@ -254,7 +290,7 @@
     const f = (d, h) => d.replace(/-/g, '') + 'T' + h.replace(':', '') + '00';
     const q = new URLSearchParams({ action: 'TEMPLATE', text: `${s.nombre} · Barber Erick`,
       dates: `${f(fecha, ini)}/${f(fecha, fin)}`, ctz: 'Europe/Madrid',
-      details: `Cita en Barber Erick (${U.precio(s.precio)}). Cómo llegar: ${C.MAPS_URL}`, location: `Barber Erick, ${C.CIUDAD}` });
+      details: `Cita en Barber Erick (${U.precio(s.precio)}). Cómo llegar: ${RUTA}`, location: `Barber Erick, ${C.DIRECCION ? C.DIRECCION + ', ' : ''}${C.CIUDAD}` });
     return 'https://calendar.google.com/calendar/render?' + q;
   }
 
@@ -263,7 +299,7 @@
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Barber Erick//ES', 'BEGIN:VEVENT',
       `UID:${Date.now()}@barbererick`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
       `DTSTART;TZID=Europe/Madrid:${f(fecha, ini)}`, `DTEND;TZID=Europe/Madrid:${f(fecha, fin)}`,
-      `SUMMARY:${s.nombre} · Barber Erick`, `LOCATION:Barber Erick\\, ${C.CIUDAD}`, `DESCRIPTION:${C.MAPS_URL}`,
+      `SUMMARY:${s.nombre} · Barber Erick`, `LOCATION:Barber Erick\\, ${(C.DIRECCION ? C.DIRECCION + ' ' : '') + C.CIUDAD}`, `DESCRIPTION:${RUTA}`,
       'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Cita en Barber Erick', 'END:VALARM',
       'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = document.createElement('a');
@@ -271,5 +307,5 @@
     a.download = 'cita-barber-erick.ics'; a.click();
   }
 
-  pintarDias(); actualizar();
+  await cargarOcupacion(); pintarDias(); actualizar();
 })();

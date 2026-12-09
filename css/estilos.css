@@ -116,7 +116,7 @@ h2{font-size:clamp(42px,6vw,84px);line-height:.92}
 .libres-aviso{margin-top:22px;font-size:13px;color:var(--g2);line-height:1.6}
 .libres-aviso b{color:var(--wh)}
 .mapa{position:relative;min-height:380px;padding:0!important;overflow:hidden}
-.mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(1) invert(.92) contrast(.9)}
+.mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(1) contrast(1.05)}
 .mapa .fallback{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 38px,rgba(245,245,242,.06) 38px 39px),repeating-linear-gradient(90deg,transparent 0 38px,rgba(245,245,242,.06) 38px 39px),#111}
 .mapa .fallback::before{content:"";position:absolute;left:12%;right:20%;top:48%;height:10px;background:rgba(245,245,242,.18);transform:rotate(-12deg)}
 .mapa .fallback::after{content:"";position:absolute;top:10%;bottom:15%;left:56%;width:8px;background:rgba(245,245,242,.14);transform:rotate(18deg)}
@@ -168,6 +168,38 @@ h2{font-size:clamp(42px,6vw,84px);line-height:.92}
 .exito h3{font-size:42px;line-height:.95;margin-bottom:14px}
 .exito p{color:var(--g3);line-height:1.6;margin-bottom:24px}
 .exito .cta{justify-content:center}
+
+/* ---------- Mini calendario de reservas ---------- */
+.mini-cal{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mini-mes h5{font-family:"Inter Display","Inter";font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:.02em;margin-bottom:8px}
+.mini-sem,.mini-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.mini-sem span{font-size:10px;letter-spacing:.12em;color:var(--g2);text-align:center;padding:4px 0}
+.md{position:relative;aspect-ratio:1;border:1px solid var(--line);background:transparent;color:var(--wh);font-weight:700;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums;padding:0}
+.md::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;border-radius:50%;transform:translateX(-50%)}
+.md.libre::after{background:var(--ok)}
+.md.pocas::after{background:#ffd24a}
+.md.completo{color:var(--g2);text-decoration:line-through;cursor:not-allowed}
+.md.completo::after{background:var(--bad)}
+.md.cerrado{color:#555;cursor:not-allowed;background:repeating-linear-gradient(135deg,transparent 0 5px,#161616 5px 10px)}
+.md.pasado{color:#3a3a3a;border-color:transparent;cursor:default}
+.md.vacio-c{border:none;cursor:default}
+.md.hoy{border-color:var(--wh)}
+.md.on{background:var(--wh);color:var(--bk)}
+.md:not(:disabled):not(.on):hover{border-color:var(--wh)}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--g2)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%}
+.pt.libre{background:var(--ok)}.pt.pocas{background:#ffd24a}.pt.completo{background:var(--bad)}
+.pt.cerrado{border-radius:0;background:repeating-linear-gradient(135deg,#555 0 2px,transparent 2px 4px);width:10px;height:10px}
+.mini-tabs{display:none;gap:8px;margin-bottom:10px}
+.mini-tabs button{flex:1;background:transparent;border:1px solid var(--line);padding:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--g2);cursor:pointer}
+.mini-tabs button.on{background:var(--wh);color:var(--bk);border-color:var(--wh);font-weight:700}
+@media (max-width:1100px){
+  .mini-tabs{display:flex}
+  .mini-cal{grid-template-columns:1fr}
+  .mini-mes:not(.activo){display:none}
+  .mini-mes h5{display:none}
+}
 
 /* ---------- Avisos ---------- */
 .avisos{margin-top:14px}

@@ -65,14 +65,17 @@ async function trabajar() {
   const ahora = ahoraMadrid(), hoy = ahora.fecha, manana = masDias(hoy, 1);
   const hace2d = new Date(Date.now() - 2 * 864e5).toISOString();
 
-  const sel = "id, nombre, telefono, nota, fecha, hora_inicio, hora_fin, creada, estado, servicios(nombre, precio)";
-  const [a, b] = await Promise.all([
+  const sel = "id, nombre, telefono, nota, fecha, hora_inicio, hora_fin, creada, estado, cambios, modificada, servicios(nombre, precio)";
+  const [a, b, cc, cx] = await Promise.all([
     db.from("citas").select(sel).eq("estado", "confirmada").gte("fecha", hoy).lte("fecha", manana),
     db.from("citas").select(sel).eq("estado", "confirmada").gte("creada", hace2d),
+    db.from("citas").select(sel).eq("estado", "confirmada").gt("cambios", 0).gte("modificada", hace2d),
+    db.from("citas").select(sel).eq("estado", "cancelada").gte("modificada", hace2d),
   ]);
   const citas = new Map<number, any>();
-  for (const c of [...(a.data || []), ...(b.data || [])]) citas.set(c.id, c);
-  const ids = [...citas.keys()];
+  for (const c of [...(a.data || []), ...(b.data || []), ...(cc.data || [])]) citas.set(c.id, c);
+  const canceladas = cx.data || [];
+  const ids = [...citas.keys(), ...canceladas.map((c: any) => c.id)];
 
   const { data: subsTodas } = await db.from("push_subs").select("*");
   const subsErick = (subsTodas || []).filter((s: Sub) => s.rol === "erick");
@@ -108,6 +111,13 @@ async function trabajar() {
 
     const subsC = subsDe(c.id);
     if (!subsC.length) continue;
+    // ---- Cliente: Erick le ha cambiado la cita ----
+    if (c.cambios > 0 && !ya.has(`${c.id}:cliente_cambio_${c.cambios}`)) {
+      enviados += await enviar(subsC, { title: "Tu cita ha cambiado ✂️", tag: `c${c.id}`, url: urlWeb,
+        body: `Hola ${c.nombre}, Erick ha movido tu cita: ahora es el ${fechaCorta(c.fecha)} a las ${ini}.\n${serv} · ${euros(c.servicios?.precio ?? 0)}` });
+      await marcar(c.id, `cliente_cambio_${c.cambios}`);
+      await marcar(c.id, "cliente_ok");
+    }
     // ---- Cliente: confirmación ----
     if (!ya.has(`${c.id}:cliente_ok`)) {
       enviados += await enviar(subsC, { title: "Cita confirmada ✂️", tag: `c${c.id}`, url: urlWeb,
@@ -126,6 +136,15 @@ async function trabajar() {
         body: `Te espero en Barber Erick para tu ${serv.toLowerCase()}.` });
       await marcar(c.id, "cliente_2h");
     }
+  }
+
+  // ---- Cliente: Erick le ha cancelado la cita ----
+  for (const c of canceladas) {
+    if (ya.has(`${c.id}:cliente_cancelada`)) continue;
+    const subsC = subsDe(c.id);
+    if (subsC.length) enviados += await enviar(subsC, { title: "Cita cancelada", tag: `c${c.id}`, url: "./index.html#reservar",
+      body: `Hola ${c.nombre}, tu cita del ${fechaCorta(c.fecha)} a las ${c.hora_inicio.slice(0, 5)} se ha cancelado. Puedes reservar otra cuando quieras.` });
+    await marcar(c.id, "cliente_cancelada");
   }
 
   // ---- Erick: agenda del día a las 9:00 ----

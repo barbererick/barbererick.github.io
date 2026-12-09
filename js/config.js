@@ -16,6 +16,8 @@ window.CONFIG = {
   INSTAGRAM: 'itx_erick.08',
   EMAIL:     'baarbeer.eeriick@gmail.com',
   CIUDAD:    'Jódar, 23500 · Jaén',
+  // Dirección exacta de la barbería (calle y número). Si está vacía se usan LAT/LNG.
+  DIRECCION: '',
   MAPS_URL:  'https://maps.app.goo.gl/psbAvJV8syCGpVhj6',
   LAT: 37.830458,
   LNG: -3.3360077,

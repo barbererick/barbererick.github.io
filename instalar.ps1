@@ -124,6 +124,11 @@ $sql1 = (Leer 'supabase/1_esquema.sql').Replace('baarbeer.eeriick@gmail.com', $e
 $sql2 = (Leer 'supabase/2_avisos.sql').Replace('https://TU-PROYECTO', "https://$ref").Replace("'PON_AQUI_UNA_CLAVE_LARGA'", "'$($sec.avisos)'")
 Escribir 'supabase/migrations/20261209000001_esquema.sql' $sql1
 Escribir 'supabase/migrations/20261209000002_avisos.sql'  $sql2
+# Mejoras posteriores: supabase/3_*.sql, 4_*.sql... (sin datos privados)
+Get-ChildItem supabase -Filter '*.sql' | Where-Object { $_.Name -match '^([3-9]|\d\d)_' } | ForEach-Object {
+  $n = [int]($_.Name -split '_')[0]
+  Escribir ("supabase/migrations/2026120900{0:D4}_{1}" -f $n, ($_.Name -replace '^\d+_', '')) (Leer "supabase/$($_.Name)")
+}
 
 $env:SUPABASE_DB_PASSWORD = $sec.dbpass
 npx --yes supabase link --project-ref $ref; Comprobar 'supabase link'
