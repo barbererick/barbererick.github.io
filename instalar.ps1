@@ -5,6 +5,7 @@
 #  Hace: config.js, base de datos, funciones, claves y web en GitHub Pages.
 #  Se puede volver a ejecutar sin miedo: reutiliza lo que ya está hecho.
 # =====================================================================
+param([switch]$NuevaClave)   # -NuevaClave: pone otra contraseña temporal a Erick
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding $false
@@ -143,22 +144,25 @@ Ok 'Funciones publicadas'
 Paso 'Cuenta de Erick para el panel'
 Invoke-RestMethod "$API/projects/$ref/config/auth" -Method Patch -Headers $H -ContentType 'application/json' -Body '{"disable_signup":true}' | Out-Null
 Ok 'Registros nuevos desactivados (solo entra Erick)'
-if (-not $sec.erickPass -or $sec.erickPass -like '(*') {
-  Poner $sec 'erickPass' ('Erick-' + (Aleatorio).Substring(0, 10)); GuardarTodo
+# La contraseña es TEMPORAL: no se guarda en ningún archivo y Erick la cambia al entrar.
+if ($sec.erickPass) { $sec.PSObject.Properties.Remove('erickPass'); GuardarTodo }   # versiones anteriores la guardaban
+$temporal = $null
+if (-not $aj.erickListo -or $NuevaClave) {
+  $temporal = 'Tmp-' + (Aleatorio).Substring(0, 12)
   $hs = @{ apikey = $srv }; if ($srv -notlike 'sb_secret_*') { $hs.Authorization = "Bearer $srv" }
   $base = "https://$ref.supabase.co/auth/v1/admin/users"
+  $datosU = @{ password = $temporal; email_confirm = $true; user_metadata = @{ cambiar_clave = $true } }
   $lista = Invoke-RestMethod "$base`?per_page=1000" -Headers $hs -UserAgent 'barber-instalador'
   $ya = @($lista.users) | Where-Object { $_.email -eq $email } | Select-Object -First 1
   if ($ya) {
-    $u = @{ password = $sec.erickPass; email_confirm = $true } | ConvertTo-Json
-    Invoke-RestMethod "$base/$($ya.id)" -Method Put -Headers $hs -UserAgent 'barber-instalador' -ContentType 'application/json' -Body $u | Out-Null
-    Ok "Usuario $email ya existía: contraseña nueva puesta"
+    Invoke-RestMethod "$base/$($ya.id)" -Method Put -Headers $hs -UserAgent 'barber-instalador' -ContentType 'application/json' -Body ($datosU | ConvertTo-Json) | Out-Null
   } else {
-    $u = @{ email = $email; password = $sec.erickPass; email_confirm = $true } | ConvertTo-Json
-    Invoke-RestMethod $base -Method Post -Headers $hs -UserAgent 'barber-instalador' -ContentType 'application/json' -Body $u | Out-Null
-    Ok "Usuario $email creado"
+    $datosU.email = $email
+    Invoke-RestMethod $base -Method Post -Headers $hs -UserAgent 'barber-instalador' -ContentType 'application/json' -Body ($datosU | ConvertTo-Json) | Out-Null
   }
-}
+  Poner $aj 'erickListo' $true; GuardarTodo
+  Ok "Cuenta de $email lista con contraseña temporal"
+} else { Ok "La cuenta de $email ya estaba (para otra temporal: .\instalar.ps1 -NuevaClave)" }
 
 # ---------- 7. Web en GitHub Pages ----------
 Paso 'Publicando la web en GitHub Pages'
@@ -191,14 +195,17 @@ Write-Host " LISTO. La web estará en 1-2 minutos en:" -ForegroundColor Green
 Write-Host "   $url" -ForegroundColor White
 Write-Host "   Panel de Erick: ${url}admin.html" -ForegroundColor White
 Write-Host "=================================================================" -ForegroundColor Green
+Write-Host "`nPanel de Erick: ${url}admin.html  ·  correo: $email"
+if ($temporal) {
+  Write-Host "`n  CONTRASEÑA TEMPORAL (no hagas captura; díctasela a Erick):" -ForegroundColor Yellow
+  Write-Host "     $temporal" -ForegroundColor White -BackgroundColor DarkRed
+  Write-Host "  Al entrar por primera vez el panel le obliga a cambiarla por una suya." -ForegroundColor Yellow
+  Read-Host "`n  Pulsa Enter cuando la tengas apuntada (se borrará de la pantalla)" | Out-Null
+  Clear-Host
+}
 Write-Host @"
 
-Panel de Erick:  ${url}admin.html
-  Correo:      $email
-  Contraseña:  $($sec.erickPass)      (guardada también en .secretos.json)
-
-$(if ($site) { "Cloudflare > Turnstile > tu widget > Hostnames: comprueba que está $($user.ToLower()).github.io" } else { "Anti-robots sin activar: cuando tengas la Site Key de Cloudflare Turnstile, borra la línea site de .ajustes.json y vuelve a ejecutar instalar.ps1" })
-
-En el móvil de Erick: abre el panel en Chrome > Instalar como app > Activar avisos > Probar.
+$(if ($site) { "Cloudflare > Turnstile > tu widget > Hostnames: comprueba que está $($user.ToLower()).github.io" } else { "Anti-robots sin activar." })
+En el móvil de Erick: abre el panel en Chrome > entra > pon su contraseña > Instalar como app > Activar avisos > Probar.
+Recuerda: .secretos.json tiene tus claves. No lo compartas ni lo mandes en capturas.
 "@
-

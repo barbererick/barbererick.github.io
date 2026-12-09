@@ -140,6 +140,7 @@
     borrarDiaLibre: async id => { const db = demoDB(); db.diasLibres = db.diasLibres.filter(d => d.id !== id); guardar(db); return espera(true); },
     guardarHorario: async fila => { const db = demoDB(); db.horario = db.horario.map(h => h.dia_semana === fila.dia_semana ? fila : h); guardar(db); return espera(true); },
     avisoCliente: async () => espera(true),
+    cambiarClave: async () => espera(true),
     avisoErick: async () => espera(true),
     probarAviso: async () => {
       const r = await navigator.serviceWorker?.ready;
@@ -170,6 +171,7 @@
     entrar: async (email, password) => ok(await sb.auth.signInWithPassword({ email, password })).user,
     salir: async () => sb.auth.signOut(),
     sesion: async () => (await sb.auth.getSession()).data.session?.user || null,
+    cambiarClave: async password => ok(await sb.auth.updateUser({ password, data: { cambiar_clave: false } })),
     citas: async (desde, hasta) => ok(await sb.from('citas').select('*, servicios(nombre, precio, minutos)')
       .gte('fecha', desde).lte('fecha', hasta).order('fecha').order('hora_inicio')),
     estadoCita: async (id, estado) => ok(await sb.from('citas').update({ estado }).eq('id', id)),

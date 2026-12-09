@@ -22,10 +22,28 @@
 
   async function mostrar() {
     const u = await A.sesion();
+    const forzar = !!u?.user_metadata?.cambiar_clave;     // primera vez: contraseña temporal
     $('v-login').style.display = u ? 'none' : 'block';
-    $('v-panel').style.display = u ? 'block' : 'none';
-    if (u) { cargarCitas(); cargarLibres(); pintarHorario(); pintarAvisosErick(); }
+    $('v-clave').style.display = forzar ? 'block' : 'none';
+    $('v-panel').style.display = u && !forzar ? 'block' : 'none';
+    if (forzar) { $('c-cancelar').style.display = 'none'; $('clave-txt').textContent = 'Es tu primera vez: cambia la contraseña temporal por una que solo sepas tú.'; }
+    if (u && !forzar) { cargarCitas(); cargarLibres(); pintarHorario(); pintarAvisosErick(); }
   }
+
+  // ---------------- CAMBIAR CONTRASEÑA ----------------
+  $('btn-clave').onclick = () => {
+    $('v-panel').style.display = 'none'; $('v-clave').style.display = 'block';
+    $('c-cancelar').style.display = 'block'; $('clave-txt').textContent = 'Pon una contraseña nueva que solo sepas tú.';
+  };
+  $('c-cancelar').onclick = () => { $('f-clave').reset(); $('c-error').textContent = ''; mostrar(); };
+  $('f-clave').addEventListener('submit', async e => {
+    e.preventDefault(); $('c-error').textContent = '';
+    const a = $('c-1').value, b = $('c-2').value;
+    if (a.length < 10) { $('c-error').textContent = 'Mínimo 10 caracteres'; return; }
+    if (a !== b) { $('c-error').textContent = 'No coinciden'; return; }
+    try { await A.cambiarClave(a); e.target.reset(); toast('Contraseña guardada'); mostrar(); }
+    catch (err) { $('c-error').textContent = err.message; }
+  });
 
   // ---------------- AVISOS EN EL MÓVIL DE ERICK ----------------
   const P = window.PUSH;

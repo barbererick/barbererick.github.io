@@ -88,11 +88,25 @@
   </form>
 </div>
 
+<!-- ============ CAMBIAR CONTRASEÑA ============ -->
+<div class="wrap" id="v-clave" style="display:none">
+  <form class="login" id="f-clave">
+    <div class="logo" style="margin-bottom:28px">Barber<b>Erick</b></div>
+    <h1 class="disp" style="font-size:36px">Tu<br>contraseña</h1>
+    <p class="sub" id="clave-txt">Pon una contraseña que solo sepas tú. La temporal deja de funcionar.</p>
+    <input id="c-1" type="password" placeholder="Nueva contraseña (mín. 10 caracteres)" autocomplete="new-password" minlength="10" required>
+    <input id="c-2" type="password" placeholder="Repítela" autocomplete="new-password" minlength="10" required>
+    <button class="btn">Guardar contraseña</button>
+    <button type="button" class="btn ghost" id="c-cancelar" style="width:100%;margin-top:8px;display:none">Cancelar</button>
+    <div class="error" id="c-error"></div>
+  </form>
+</div>
+
 <!-- ============ PANEL ============ -->
 <div class="wrap" id="v-panel" style="display:none">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <a class="logo" href="index.html">Barber<b>Erick</b></a>
-    <button class="ico" id="salir">Salir</button>
+    <div style="display:flex;gap:6px"><button class="ico" id="btn-clave">Contraseña</button><button class="ico" id="salir">Salir</button></div>
   </div>
 
   <div class="avisos-erick off" id="avisos-erick"></div>
