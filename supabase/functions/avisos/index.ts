@@ -65,7 +65,7 @@ async function trabajar() {
   const ahora = ahoraMadrid(), hoy = ahora.fecha, manana = masDias(hoy, 1);
   const hace2d = new Date(Date.now() - 2 * 864e5).toISOString();
 
-  const sel = "id, nombre, telefono, nota, fecha, hora_inicio, hora_fin, creada, estado, cambios, modificada, servicios(nombre, precio)";
+  const sel = "id, nombre, telefono, origen, nota, fecha, hora_inicio, hora_fin, creada, estado, cambios, modificada, servicios(nombre, precio)";
   const [a, b, cc, cx] = await Promise.all([
     db.from("citas").select(sel).eq("estado", "confirmada").gte("fecha", hoy).lte("fecha", manana),
     db.from("citas").select(sel).eq("estado", "confirmada").gte("creada", hace2d),
@@ -97,15 +97,16 @@ async function trabajar() {
     const urlAdmin = "./admin.html", urlWeb = "./index.html";
 
     // ---- Erick: reserva nueva ----
+    const tel = c.telefono ? ` · ${c.telefono}` : "";
     if (!ya.has(`${c.id}:erick_nueva`)) {
-      enviados += await enviar(subsErick, { title: "✂️ Nueva cita", tag: `n${c.id}`, url: urlAdmin,
-        body: `${c.nombre} · ${serv} (${euros(c.servicios?.precio ?? 0)})\n${fechaCorta(c.fecha)} a las ${ini} · ${c.telefono}${c.nota ? `\n“${c.nota}”` : ""}` });
+      if (c.origen !== "erick") enviados += await enviar(subsErick, { title: "✂️ Nueva cita", tag: `n${c.id}`, url: urlAdmin,
+        body: `${c.nombre} · ${serv} (${euros(c.servicios?.precio ?? 0)})\n${fechaCorta(c.fecha)} a las ${ini}${tel}${c.nota ? `\n“${c.nota}”` : ""}` });
       await marcar(c.id, "erick_nueva");
     }
     // ---- Erick: 30 min antes ----
     if (falta > 0 && falta <= 35 && !ya.has(`${c.id}:erick_30`)) {
       enviados += await enviar(subsErick, { title: `⏰ A las ${ini}: ${c.nombre}`, tag: `r${c.id}`, url: urlAdmin,
-        body: `${serv} · ${c.telefono}` });
+        body: `${serv}${tel}` });
       await marcar(c.id, "erick_30");
     }
 

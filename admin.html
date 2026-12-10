@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="img/icono-erick-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mis citas">
-<link rel="stylesheet" href="css/estilos.css?v=202612101839">
+<link rel="stylesheet" href="css/estilos.css?v=202612101856">
 <style>
   body{min-height:100vh}
   .wrap{max-width:900px;margin:0 auto;padding:30px 5vw 80px;position:relative;z-index:1}
@@ -114,6 +114,13 @@
   .modal-caja .horas{margin-top:4px}
   .modal-caja .acc2{display:flex;gap:8px;margin-top:20px}
   .modal-caja .acc2 .btn{flex:1}
+  .btn-nueva{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
+    background:var(--wh);color:var(--bk);border:none;font-weight:800;font-size:15px;letter-spacing:.1em;text-transform:uppercase;
+    padding:16px 30px;border-radius:40px;box-shadow:0 8px 30px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.25);cursor:pointer;white-space:nowrap}
+  .btn-nueva:active{transform:translateX(-50%) scale(.96)}
+  #pn-citas{padding-bottom:90px}
+  .modal-caja textarea{width:100%;background:var(--g1);border:1px solid var(--line);padding:12px;color:inherit;font:inherit;resize:vertical;min-height:60px;outline:none}
+  .modal-caja .opc{color:var(--g2);text-transform:none;letter-spacing:0}
   @media (min-width:700px){ .modal{align-items:center} }
   .cabecera{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   @media (max-width:420px){ .cabecera .logo{font-size:15px} .cabecera .ico{height:34px;padding:0 8px;font-size:11px} }
@@ -231,14 +238,17 @@
   </div>
 </div>
 
+<!-- Botón para apuntar una cita (siempre visible en la pestaña Citas) -->
+<button class="btn-nueva" id="btn-nueva" style="display:none">＋ Nueva cita</button>
+
 <!-- Ventana para cambiar una cita / avisar al cliente -->
 <div class="modal" id="modal" style="display:none"><div class="modal-caja" id="modal-caja"></div></div>
 
 <div class="toast" id="toast"></div>
 
-<script src="js/config.js?v=202612101839"></script>
-<script src="js/datos.js?v=202612101839"></script>
-<script src="js/push.js?v=202612101839"></script>
-<script src="js/admin.js?v=202612101839"></script>
+<script src="js/config.js?v=202612101856"></script>
+<script src="js/datos.js?v=202612101856"></script>
+<script src="js/push.js?v=202612101856"></script>
+<script src="js/admin.js?v=202612101856"></script>
 </body>
 </html>

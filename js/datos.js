@@ -176,6 +176,16 @@
         .sort((a, b) => (a.fecha + a.hora_inicio).localeCompare(b.fecha + b.hora_inicio)));
     },
     estadoCita: async (id, estado) => { const db = demoDB(); db.citas.find(c => c.id === id).estado = estado; guardar(db); return espera(true); },
+    nuevaCita: async ({ servicio_id, nombre, telefono, fecha, hora_inicio, nota }) => {
+      const db = demoDB(), sv = db.servicios.find(x => x.id === servicio_id);
+      const fin = U.hhmm(U.min(hora_inicio) + sv.minutos);
+      const choca = db.citas.some(o => o.estado === 'confirmada' && o.fecha === fecha &&
+        U.min(hora_inicio) < U.min(o.hora_fin) && U.min(fin) > U.min(o.hora_inicio));
+      if (choca) throw new Error('Esa hora se pisa con otra cita');
+      const c = { id: ++db.n, servicio_id, nombre: bonito(nombre), telefono: telefono || null, nota: nota || null, fecha,
+                  hora_inicio, hora_fin: fin, estado: 'confirmada', origen: 'erick' };
+      db.citas.push(c); guardar(db); return espera(c);
+    },
     moverCita: async (id, { fecha, hora_inicio, servicio_id }) => {
       const db = demoDB(), c = db.citas.find(x => x.id === id), sv = db.servicios.find(x => x.id === servicio_id);
       const fin = U.hhmm(U.min(hora_inicio) + sv.minutos);
@@ -227,6 +237,13 @@
     citas: async (desde, hasta) => ok(await sb.from('citas').select('*, servicios(nombre, precio, minutos)')
       .gte('fecha', desde).lte('fecha', hasta).order('fecha').order('hora_inicio')),
     estadoCita: async (id, estado) => ok(await sb.from('citas').update({ estado }).eq('id', id)),
+    nuevaCita: async ({ servicio_id, nombre, telefono, fecha, hora_inicio, nota, minutos }) => {
+      const { data, error } = await sb.from('citas').insert({ servicio_id, nombre: nombre.trim(), telefono: telefono || null,
+        nota: nota || null, fecha, hora_inicio, hora_fin: U.hhmm(U.min(hora_inicio) + minutos), origen: 'erick' }).select().single();
+      if (error) throw new Error(/exclusion|sin_solapes/.test(error.message) ? 'Esa hora se pisa con otra cita'
+        : /telefono/.test(error.message) ? 'Teléfono no válido (9 cifras) o déjalo vacío' : error.message);
+      return data;
+    },
     moverCita: async (id, { fecha, hora_inicio, servicio_id }) => {
       const { error } = await sb.from('citas').update({ fecha, hora_inicio, servicio_id }).eq('id', id);
       if (error) throw new Error(/exclusion|sin_solapes/.test(error.message) ? 'Esa hora se pisa con otra cita' : error.message);

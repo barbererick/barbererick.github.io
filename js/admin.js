@@ -28,13 +28,14 @@
     $('v-login').style.display = u ? 'none' : 'block';
     $('v-clave').style.display = forzar ? 'block' : 'none';
     $('v-panel').style.display = u && !forzar ? 'block' : 'none';
+    $('btn-nueva').style.display = u && !forzar && $('pn-citas').classList.contains('on') ? '' : 'none';
     if (forzar) { $('c-cancelar').style.display = 'none'; $('clave-txt').textContent = 'Es tu primera vez: cambia la contraseña temporal por una que solo sepas tú.'; }
     if (u && !forzar) { cargarMes(); cargarLibres(); pintarHorario(); pintarEspeciales(); pintarAvisosErick(); }
   }
 
   // ---------------- CAMBIAR CONTRASEÑA ----------------
   $('btn-clave').onclick = () => {
-    $('v-panel').style.display = 'none'; $('v-clave').style.display = 'block';
+    $('v-panel').style.display = 'none'; $('v-clave').style.display = 'block'; $('btn-nueva').style.display = 'none';
     $('c-cancelar').style.display = 'block'; $('clave-txt').textContent = 'Pon una contraseña nueva que solo sepas tú.';
   };
   $('c-cancelar').onclick = () => { $('f-clave').reset(); $('c-error').textContent = ''; mostrar(); };
@@ -97,6 +98,7 @@
     const b = e.target.closest('button'); if (!b) return;
     [...$('ptabs').children].forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'pn-' + b.dataset.p));
+    $('btn-nueva').style.display = b.dataset.p === 'citas' ? '' : 'none';
   });
 
   // ---------------- CALENDARIO DE MES ----------------
@@ -190,17 +192,17 @@
         if (!puesto && h.cierra1 && h.abre2 && U.min(c.hora_inicio) >= U.min(h.abre2)) {
           html += `<div class="descanso">Descanso ${h.cierra1.slice(0, 5)} – ${h.abre2.slice(0, 5)}</div>`; puesto = true;
         }
-        const tel = c.telefono.replace(/[^0-9+]/g, ''), wa = tel.startsWith('+') ? tel.slice(1) : '34' + tel;
+        const tel = (c.telefono || '').replace(/[^0-9+]/g, ''), wa = tel.startsWith('+') ? tel.slice(1) : '34' + tel;
         const msg = encodeURIComponent(`Hola ${c.nombre}, te recuerdo tu cita en Barber Erick a las ${c.hora_inicio.slice(0, 5)}. ¡Te espero!`);
         html += `<div class="cita ${c.estado}">
           <div class="h">${c.hora_inicio.slice(0, 5)}<small>${c.hora_fin.slice(0, 5)}</small></div>
-          <div><b>${esc(c.nombre)}</b>${c.estado === 'confirmada' && !dentro(h, c) ? '<span class="fuera-tag">Fuera de horario</span>' : ''}<p>${esc(c.servicios?.nombre)} · ${U.precio(c.servicios?.precio || 0)} · ${esc(c.telefono)}</p>
+          <div><b>${esc(c.nombre)}</b>${c.estado === 'confirmada' && !dentro(h, c) ? '<span class="fuera-tag">Fuera de horario</span>' : ''}<p>${esc(c.servicios?.nombre)} · ${U.precio(c.servicios?.precio || 0)}${c.telefono ? ' · ' + esc(c.telefono) : ''}</p>
             ${c.nota ? `<p class="nota">“${esc(c.nota)}”</p>` : ''}</div>
           ${c.estado === 'hecha' ? '<div class="estado-tag hecha-tag">✓ Corte realizado</div>' : c.estado === 'cancelada' ? '<div class="estado-tag cancel-tag">Cancelada</div>' : ''}
-          <div class="acc acc-contacto">
+          ${tel ? `<div class="acc acc-contacto">
             <a class="ico" href="tel:${tel}">📞 Llamar</a>
             <a class="ico" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">💬 WhatsApp</a>
-          </div>
+          </div>` : ''}
           <div class="acc acc-cita">
             ${c.estado === 'confirmada' ? `<button class="ico" data-mover="${c.id}">🕒 Cambiar hora</button>
             <button class="ico ok" data-est="hecha" data-id="${c.id}">✓ Corte realizado</button>
@@ -267,9 +269,10 @@
   const cerrarModal = () => { $('modal').style.display = 'none'; };
   $('modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
 
-  function avisarWhatsApp(c, msg, titulo) {
+  function avisarWhatsApp(c, msg, titulo, texto) {
+    if (!c.telefono) { cerrarModal(); toast(titulo); return; }
     $('modal-caja').innerHTML = `<h3 class="disp">${titulo}</h3>
-      <p class="sub">Si ${esc(c.nombre)} tiene los avisos activados ya le ha llegado una notificación. Para asegurarte, mándale también un WhatsApp:</p>
+      <p class="sub">${texto || `Si ${esc(c.nombre)} tiene los avisos activados ya le ha llegado una notificación. Para asegurarte, mándale también un WhatsApp:`}</p>
       <div class="acc2"><a class="btn" href="${waLink(c.telefono, msg)}" target="_blank" rel="noopener" id="m-wa">Avisar por WhatsApp</a>
       <button class="btn ghost" id="m-ok">Listo</button></div>`;
     $('modal').style.display = 'flex';
@@ -315,6 +318,63 @@
         dia = sel.fecha; cargarCitas();
         avisarWhatsApp({ ...c }, `Hola ${c.nombre}, te escribo de Barber Erick: he cambiado tu cita. Ahora es el ${fechaTxt(sel.fecha)} a las ${sel.hora} (${sv.nombre}). ¡Te espero!`, 'Cita cambiada');
       } catch (err) { $('m-error').textContent = err.message; $('m-guardar').disabled = false; }
+    };
+    pintarHoras();
+  }
+
+  // ---------------- NUEVA CITA (la apunta Erick) ----------------
+  $('btn-nueva').onclick = () => abrirNueva();
+  async function abrirNueva() {
+    if (!servicios.length) servicios = await A.servicios();
+    const enDia = $('vista-dia').style.display !== 'none';
+    const sel = { fecha: enDia ? dia : U.iso(new Date()), hora: '', serv: servicios[0].id };
+    $('modal-caja').innerHTML = `<h3 class="disp">Nueva cita</h3>
+      <p class="sub">Para clientes que te piden cita por WhatsApp, en persona o por teléfono.</p>
+      <label>Nombre del cliente</label><input id="n-nombre" maxlength="60" autocomplete="off" placeholder="Ej: Juan">
+      <label>Teléfono <span class="opc">(opcional)</span></label><input id="n-tel" type="tel" inputmode="tel" maxlength="15" placeholder="600 000 000">
+      <label>Servicio</label><select id="n-serv">${servicios.map(s => `<option value="${s.id}">${esc(s.nombre)} · ${U.dur(s.minutos)} · ${U.precio(s.precio)}</option>`).join('')}</select>
+      <label>Día</label><input type="date" id="n-fecha" value="${sel.fecha}">
+      <label>Horas libres</label><div class="horas" id="n-horas"></div>
+      <label>…u otra hora (aunque esté fuera de horario)</label><select id="n-otra"><option value="">—</option></select>
+      <label>Nota <span class="opc">(opcional)</span></label><textarea id="n-nota" maxlength="200"></textarea>
+      <div class="error" id="n-error"></div>
+      <div class="acc2"><button class="btn ghost" id="n-cancelar">Cancelar</button><button class="btn" id="n-guardar">Guardar cita</button></div>`;
+    for (let m = 7 * 60; m <= 21 * 60 + 45; m += 15) $('n-otra').insertAdjacentHTML('beforeend', `<option>${U.hhmm(m)}</option>`);
+    $('modal').style.display = 'flex';
+
+    async function pintarHoras() {
+      const sv = servicios.find(s => s.id === sel.serv);
+      $('n-horas').innerHTML = '<div class="vacio">Buscando…</div>';
+      const [delDia, libres] = await Promise.all([A.citas(sel.fecha, sel.fecha), A.diasLibres()]);
+      const ocupados = delDia.filter(o => o.estado === 'confirmada').map(o => ({ hora_inicio: o.hora_inicio, hora_fin: o.hora_fin }));
+      const horas = A.horasLibres({ fecha: sel.fecha, minutos: sv.minutos, horario, ocupados, diasLibres: libres, especiales });
+      if (!horas.includes(sel.hora) && !$('n-otra').value) sel.hora = '';
+      $('n-horas').innerHTML = horas.length ? horas.map(h => `<button class="hora ${h === sel.hora ? 'on' : ''}" data-h="${h}">${h}</button>`).join('')
+        : '<div class="vacio">Ese día no hay huecos libres para este servicio. Puedes elegir otra hora abajo.</div>';
+    }
+    $('n-serv').onchange = e => { sel.serv = +e.target.value; pintarHoras(); };
+    $('n-fecha').onchange = e => { if (e.target.value) { sel.fecha = e.target.value; pintarHoras(); } };
+    $('n-horas').onclick = e => { const b = e.target.closest('.hora'); if (!b) return; sel.hora = b.dataset.h; $('n-otra').value = '';
+      $('n-horas').querySelectorAll('.hora').forEach(x => x.classList.toggle('on', x === b)); };
+    $('n-otra').onchange = e => { sel.hora = e.target.value; $('n-horas').querySelectorAll('.hora').forEach(x => x.classList.remove('on')); };
+    $('n-cancelar').onclick = cerrarModal;
+    $('n-guardar').onclick = async () => {
+      const nombre = $('n-nombre').value.trim(), tel = $('n-tel').value.trim();
+      const err = t => { $('n-error').textContent = t; };
+      if (nombre.length < 2) return err('Escribe el nombre del cliente');
+      if (tel && !/^[0-9+ ]{9,15}$/.test(tel)) return err('El teléfono tiene que tener 9 cifras (o déjalo vacío)');
+      if (!sel.hora) return err('Elige una hora');
+      $('n-guardar').disabled = true; err('');
+      const sv = servicios.find(s => s.id === sel.serv);
+      try {
+        const c = await A.nuevaCita({ servicio_id: sel.serv, nombre, telefono: tel, fecha: sel.fecha, hora_inicio: sel.hora,
+                                      nota: $('n-nota').value.trim(), minutos: sv.minutos });
+        verDia(sel.fecha);
+        const web = location.origin + location.pathname.replace('admin.html', '');
+        avisarWhatsApp({ nombre: c.nombre, telefono: tel },
+          `Hola ${c.nombre}, te confirmo tu cita en Barber Erick: ${fechaTxt(sel.fecha)} a las ${sel.hora} (${sv.nombre}). ¡Te espero! ${web}`,
+          'Cita apuntada ✓', `Ya está en tu calendario. Si quieres, mándale a ${esc(c.nombre)} la confirmación por WhatsApp:`);
+      } catch (e) { err(e.message); $('n-guardar').disabled = false; }
     };
     pintarHoras();
   }
