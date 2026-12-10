@@ -67,7 +67,7 @@ SUPABASE_KEY: 'eyJhbGciOi...',   // anon public, NUNCA service_role
 ```
 
 ### Qué protege la base de datos
-- **Antispam**: máximo **2 citas pendientes por teléfono**, y cada reserva pasa por el anti-robots de Cloudflare (función `reservar`).
+- **Antispam**: **una sola cita pendiente por cliente** (mismo teléfono o mismo nombre), **máximo 5 reservas al mes por móvil**, y cada reserva pasa por el anti-robots de Cloudflare (función `reservar`).
 - Los clientes **no pueden ver** nombres ni teléfonos de otros: la web solo recibe las horas ocupadas.
 - Las reservas se comprueban en el servidor: horario, descanso 13–16, días libres, domingos y **que no se pisen dos citas**.
 - Solo el correo que está en la tabla `admins` puede ver citas, bloquear días o cambiar el horario.

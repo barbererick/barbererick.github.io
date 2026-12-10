@@ -149,15 +149,13 @@
       nombre = bonito(nombre);
       if (!/^[0-9+ ]{9,15}$/.test(telefono.trim())) throw new Error('Teléfono no válido');
       const tel9 = t => t.replace(/[^0-9]/g, '').slice(-9), ahora = new Date();
-      const pendientes = db.citas.filter(c => c.estado === 'confirmada' && tel9(c.telefono) === tel9(telefono) &&
-        new Date(`${c.fecha}T${c.hora_fin}`) > ahora).length;
-      if (pendientes >= 2) throw new Error('Ya tienes 2 citas pendientes. Si necesitas otra, escribe a Erick por Instagram.');
-      const mismoNombre = db.citas.filter(c => c.estado === 'confirmada' && normalizar(c.nombre) === normalizar(nombre) &&
-        new Date(`${c.fecha}T${c.hora_fin}`) > ahora).length;
-      if (mismoNombre >= 2) throw new Error('Ya hay 2 citas pendientes a ese nombre. Si necesitas otra, escribe a Erick por Instagram.');
+      const otra = db.citas.filter(c => c.estado === 'confirmada' && new Date(`${c.fecha}T${c.hora_fin}`) > ahora &&
+        (tel9(c.telefono) === tel9(telefono) || normalizar(c.nombre) === normalizar(nombre)))
+        .sort((a, b) => (a.fecha + a.hora_inicio).localeCompare(b.fecha + b.hora_inicio))[0];
+      if (otra) throw new Error(`Ya tienes una cita pendiente el ${otra.fecha.slice(8, 10)}/${otra.fecha.slice(5, 7)} a las ${otra.hora_inicio.slice(0, 5)}. Cuando pase podrás pedir otra. Si necesitas cambiarla, escribe a Erick.`);
       const mias = JSON.parse(localStorage.getItem('demo_mis_reservas') || '[]').filter(r => Date.now() - r.t < 30 * 864e5 &&
         db.citas.some(c => c.id === r.id && c.estado !== 'cancelada'));
-      if (mias.length >= 2) throw new Error('Desde este móvil ya se han hecho 2 reservas este mes. Si necesitas otra, escribe a Erick por Instagram.');
+      if (mias.length >= 5) throw new Error('Desde este móvil ya se han hecho 5 reservas este mes. Si necesitas otra, escribe a Erick por Instagram.');
       const libres = horasLibres({ fecha, minutos: s.minutos, horario: db.horario, diasLibres: db.diasLibres, especiales: db.especiales || [],
         ocupados: db.citas.filter(c => c.fecha === fecha && c.estado === 'confirmada') });
       if (!libres.includes(hora)) throw new Error('Esa hora se acaba de coger. Elige otra.');
