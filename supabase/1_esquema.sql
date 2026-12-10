@@ -169,12 +169,12 @@ begin
   if coalesce(char_length(trim(p_nombre)),0) < 2 then raise exception 'Escribe tu nombre'; end if;
   if trim(coalesce(p_telefono,'')) !~ '^[0-9+ ]{9,15}$' then raise exception 'Teléfono no válido'; end if;
 
-  -- Antispam: como máximo 1 cita pendiente por teléfono
+  -- Antispam: como máximo 2 citas pendientes por teléfono
   if (select count(*) from citas
       where estado = 'confirmada'
         and right(regexp_replace(telefono, '[^0-9]', '', 'g'), 9) = right(regexp_replace(p_telefono, '[^0-9]', '', 'g'), 9)
-        and fecha + hora_fin > v_ahora) >= 1 then
-    raise exception 'Ya tienes una cita pendiente. Cuando pase podrás pedir otra. Si necesitas cambiarla, escribe a Erick.';
+        and fecha + hora_fin > v_ahora) >= 2 then
+    raise exception 'Ya tienes 2 citas pendientes. Cuando pase una podrás pedir otra. Si necesitas cambiarlas, escribe a Erick.';
   end if;
 
   v_fin := p_hora + make_interval(mins => v_min);
