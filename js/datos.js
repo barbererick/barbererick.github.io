@@ -149,13 +149,13 @@
       nombre = bonito(nombre);
       if (!/^[0-9+ ]{9,15}$/.test(telefono.trim())) throw new Error('Teléfono no válido');
       const tel9 = t => t.replace(/[^0-9]/g, '').slice(-9), ahora = new Date();
-      const mias2 = db.citas.filter(c => c.estado === 'confirmada' && new Date(`${c.fecha}T${c.hora_fin}`) > ahora &&
-        (tel9(c.telefono || '') === tel9(telefono) || normalizar(c.nombre) === normalizar(nombre)))
-        .sort((a, b) => (a.fecha + a.hora_inicio).localeCompare(b.fecha + b.hora_inicio));
-      if (mias2.length >= 2) throw new Error(`Ya tienes 2 citas pendientes (${mias2.map(c => `${c.fecha.slice(8, 10)}/${c.fecha.slice(5, 7)} a las ${c.hora_inicio.slice(0, 5)}`).join(' y ')}). Cuando pase una podrás pedir otra. Si necesitas cambiarlas, escribe a Erick.`);
+      const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      const delMes = db.citas.filter(c => c.estado !== 'cancelada' && c.fecha.slice(0, 7) === fecha.slice(0, 7) &&
+        (tel9(c.telefono || '') === tel9(telefono) || normalizar(c.nombre) === normalizar(nombre))).length;
+      if (delMes >= 5) throw new Error(`Ya tienes 5 citas en ${MESES[+fecha.slice(5, 7) - 1]}. Es el máximo al mes. Si necesitas otra, escribe a Erick.`);
       const mias = JSON.parse(localStorage.getItem('demo_mis_reservas') || '[]').filter(r => Date.now() - r.t < 30 * 864e5 &&
         db.citas.some(c => c.id === r.id && c.estado !== 'cancelada'));
-      if (mias.length >= 5) throw new Error('Desde este móvil ya se han hecho 5 reservas este mes. Si necesitas otra, escribe a Erick por Instagram.');
+      if (mias.length >= 10) throw new Error('Desde este móvil se han hecho demasiadas reservas este mes. Si necesitas otra, escribe a Erick.');
       const libres = horasLibres({ fecha, minutos: s.minutos, horario: db.horario, diasLibres: db.diasLibres, especiales: db.especiales || [],
         ocupados: db.citas.filter(c => c.fecha === fecha && c.estado === 'confirmada') });
       if (!libres.includes(hora)) throw new Error('Esa hora se acaba de coger. Elige otra.');

@@ -12,7 +12,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const MAX_POR_DISPOSITIVO = 5;   // reservas al mes desde el mismo móvil/conexión
+const MAX_POR_DISPOSITIVO = 10;  // reservas en 30 días desde el mismo móvil/conexión (freno antispam; el límite real es 5 al mes por cliente)
 const MAX_POR_HORA = 15;         // reservas en total por hora (freno de emergencia)
 
 async function sha256(t: string) {
@@ -47,14 +47,14 @@ Deno.serve(async (req) => {
   if (!(await captchaOk(b.captcha, ip))) return json({ error: "Comprobación anti-robots fallida. Vuelve a intentarlo." }, 400);
 
   // ---- Límites contra abusos ----
-  // 1) Máximo 5 reservas al mes desde el mismo móvil/conexión (se guarda una huella cifrada, no la IP).
+  // 1) Máximo 10 reservas en 30 días desde el mismo móvil/conexión (se guarda una huella cifrada, no la IP).
   //    Las citas que Erick cancela no cuentan.
   const huella = ip ? await sha256(ip + (Deno.env.get("AVISOS_SECRETO") ?? "")) : null;
   await db.from("intentos_reserva").delete().lt("creada", new Date(Date.now() - 40 * 864e5).toISOString());
   if (huella) {
     const { data: n } = await db.rpc("reservas_de_huella", { p_huella: huella });
     if ((n ?? 0) >= MAX_POR_DISPOSITIVO)
-      return json({ error: "Desde este móvil ya se han hecho 5 reservas este mes. Si necesitas otra, escribe a Erick por Instagram." }, 429);
+      return json({ error: "Desde este móvil se han hecho demasiadas reservas este mes. Si necesitas otra, escribe a Erick." }, 429);
   }
   // 2) Freno general: si entran muchas reservas en una hora, algo raro pasa
   const { count: ultimaHora } = await db.from("citas").select("id", { count: "exact", head: true })
