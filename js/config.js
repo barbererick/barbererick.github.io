@@ -13,7 +13,7 @@ window.CONFIG = {
   TURNSTILE_SITEKEY: '0x4AAAAAAGoEkU5jRP22MdCL',
 
   NEGOCIO:   'Barber Erick',
-  INSTAGRAM: 'itx_erick.08',
+  INSTAGRAM: 'baarbeer_eeriick',
   EMAIL:     'baarbeer.eeriick@gmail.com',
   CIUDAD:    'Jódar, 23500 · Jaén',
   // Dirección exacta de la barbería (calle y número). Si está vacía se usan LAT/LNG.
